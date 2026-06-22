@@ -24,3 +24,12 @@ Following is a short list of capabilities:
 
 It is also worth noting that patches dont just target a single method, they match as much as the filter allows.  
 A single patch can overwrite a method in everything that implements `BaseHullmod` for example.
+
+## Why use it?
+
+Starsector is a game that already has a pretty well defined API, but there are still lots of parts of the game that are not easily accessible. In fact, no game could realistically provide interfaces in to all the things that people may want to modify. This library aims to provide just the tools for that, though there are still limits (for example, you can not insert code in the middle of a method).
+
+## When not to use it?
+
+As mentioned, Starsector already has a rich API. If something in starsector lets you do something with low resistance, you should use that functionality. 
+While stable on their own, to many mods with to many massive patches can become an instability problem, so while this is a very powerful tool, you should try to use it well.
