@@ -1,5 +1,5 @@
 PatchLib is a library mod that performs bytecody modifications. It modifies the starsector (and mod) code while the game is running.
-This allows for making changes in places that are otherwise not possible. It is most comparable to **Mixins** in minecraft modding and **Harmony** in C# related modding, though much simpler than both of those libraries.
+This allows for making changes in places that are otherwise not possible. It is most comparable to **Mixins** in minecraft modding and **Harmony** in C# related modding, though simpler and less powerful than both of those libraries.
 
 ## How does it work?
 
