@@ -1,7 +1,8 @@
 * 1 PatchLib basics  
   * 1.1. [[What can PatchLib do?]]
   * 1.2. [[Your first patch]]
-  * 1.3. [[PatchContext]]
+  + 1.3. [[Limitations]]
+  * 1.4. [[PatchContext]]
 * 2 Matching
   * 2.1  [[Method Matching]]
   * 2.2  [[Class Matching]]
