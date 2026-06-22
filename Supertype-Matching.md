@@ -1,0 +1,1 @@
+(How to match classes that do not implement the method you want to patch)
