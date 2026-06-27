@@ -7,9 +7,9 @@
   * 2.1  [[Method Matching]]
   * 2.2  [[Class Matching]]
   * 2.3  [[Supertype Matching]]
-* 3 Example Patches
-  * 3.1. [[Placeholder]]
+* 3 [[Reflection]]
+* 4 Example Patches
+  * 4.1. [[Placeholder]]
 * 4 [[Exception Patching]]
-* 5 [[Reflection]]
 * 6 [[Obfuscation]]
 
