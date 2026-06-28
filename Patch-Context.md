@@ -27,8 +27,7 @@ Object getSelf();
 <T> T getInferredSelf();
 ```
 
-Those two methods always return the object that the method is currently being executed on.  
-``getInferredSelf`` is just a utility method that automatically casts the value. Only use it when you know for sure that the target is valid.
+Those two methods always return the object that the method is currently being executed on. ``getInferredSelf`` is just a utility method that automatically casts the value. Only use it when you know for sure that the target is valid.
 
 **Note:** If used in an ``@Before`` in a constructor, or when on on a static method, then ``self`` will be null.
 
