@@ -155,6 +155,36 @@ public boolean isSMod(ShipAPI ship) {
 
 ``BaseHullMod`` has two methods with the ``isSMod`` method. Because of this, using just ``methodName`` would target them both, which sometimes you may want, but in many cases you also do not want. For this specific case, it makes sense to also use the ``parameters`` filter to provide an array of the types that the method has. Since filters AND together, only a method that passes both filters will be picked, in this case the one with the ``ShipAPI`` parameter.
 
+## Changing method behaviour
+
+So far we haven't quite done much with our @After patch, so lets get started on doing more interesting things.
+For this, we will be making use of utilities provided by the ``context`` parameter.
+
+```java
+@Patch(targetSubtype = BaseHullMod.class)
+public class HullmodPatch {
+    @After(methodName = "addPostDescriptionSection")
+    public static void afterAddPostDescriptionSection(AfterContext context) {
+        //context.getSelf() gives you the object that the patched method is currently executed on
+        BaseHullMod self = (BaseHullMod) context.getSelf();
+
+        //context.getArg provides you access to the arguments the patched method receives, the first arg (0) in this case.
+        TooltipMakerAPI tooltip = (TooltipMakerAPI) context.getArg(0);
+
+        //Sometimes, classes have private or protected variables that can normaly not be accessed from the outside
+        //context.getField allows accessing a reference to those, that can get/set on.
+        Ref<HullModSpecAPI> specRef = context.getField("spec", self);
+
+        tooltip.addPara("Text added by PatchLib on " + specRef.get().getDisplayName(),
+                0f, Misc.getHighlightColor(), Misc.getHighlightColor());
+    }
+}
+```
+
+As you can see, the ``context`` parameter provides us with the ability to get the instance of what we are patching, the arguments passed to it, and private/protected members that would otherwise not be acquireable from an outside source. The patch above specifically adds extra text to all hullmod tooltips.
+
+[[https://github.com/Lukas22041/PatchLib/blob/master/wiki/FirstPatchExample1.png]]
+
 
 ## Mod Patching
 
