@@ -11,6 +11,6 @@
 * 4 Example Patches
   * 4.1. [[Placeholder]]
 * 5 [[Exception Patching]]
-* 6 [[Kotlin]]
+* 6 [[Patching with Kotlin]]
 * 7 [[Obfuscation]]
 
