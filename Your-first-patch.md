@@ -40,3 +40,12 @@ val modDependencies = listOf(
 If you instead used [Wisps Intellij Template](https://github.com/wispborne/Starsector-IntelliJ-Template) then you want to click on ``File -> Project Structure -> Libraries -> starfarer.api`` and use the ``+`` button to add ``PatchLibAPI.jar`` from its folder.
 
 <img src="https://github.com/Lukas22041/PatchLib/blob/master/wiki/PatchLib_Install_IntelliJ.png" alt="IntelliJ setup" width="900">
+
+## Terminology
+
+- **Annotation**: Annotations add metadata to Java classes, methods and fields. They always startm with an ``@``
+- **Patch**: A java class with the ``@Patch`` annotation, which sets the target of what class will be patched.
+- **Patch Handler**: A method in a patch with a ``@Before`` / ``@After`` / ``@Exception`` annotation.
+- **Static method**: A static method is a method in java with the ``static`` keyword, that can be called without an instance of the class it is part of.
+
+## 
