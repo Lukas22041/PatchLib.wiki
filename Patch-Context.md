@@ -1,3 +1,4 @@
+Patch Context refers to the class provided to every patch that provides tools to work with.  
 Every ``@Before`` / ``@After`` / ``@Except`` patch has a corresponding context class,
 
 - ``@Before`` -> ``BeforeContext``
