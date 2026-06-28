@@ -181,10 +181,48 @@ public class HullmodPatch {
 }
 ```
 
-As you can see, the ``context`` parameter provides us with the ability to get the instance of what we are patching, the arguments passed to it, and private/protected members that would otherwise not be acquireable from an outside source. The patch above specifically adds extra text to all hullmod tooltips.
+This patch adds extra text to all hullmod tooltips. As can be seen, the ``context`` parameter provides us with the ability to get the instance of what we are patching, the arguments passed to it, and private/protected members that would otherwise not be acquireable from an outside source. 
 
 [[https://github.com/Lukas22041/PatchLib/blob/master/wiki/FirstPatchExample1.png]]
 
+Those utilities are available to all patch types, but one method on ``context`` that is exclusive to ``@After`` patches is the ``getReturnValue`` and ``setReturnValue`` methods. With them you can inspect the values that were returned, modify them or replace them outright. 
+
+```java
+@Patch(targetSubtype = BaseHullMod.class)
+public class HullmodPatch {
+
+    @After(methodName = "isApplicableToShip")
+    public static void afterIsApplicableToShip(AfterContext context) {
+        //Get the ship that is passed to the method
+        ShipAPI ship = (ShipAPI) context.getArg(0);
+
+        //We dont want the medusa to be able to install any hullmods
+        if (ship.getHullSpec().getBaseHullId().equals("medusa")) {
+            context.setReturnValue(false);
+        }
+    }
+
+    @After(methodName = "getUnapplicableReason")
+    public static void afterGetUnapplicableReason(AfterContext context) {
+
+        //Get the ship that is passed to the method
+        ShipAPI ship = (ShipAPI) context.getArg(0);
+
+        //We dont want the medusa to be able to install any hullmods
+        if (ship.getHullSpec().getBaseHullId().equals("medusa")) {
+            context.setReturnValue("Hullmods can not be installed on the medusa");
+        }
+    }
+
+}
+
+This patch makes the medusa unable to install any hullmod. A pretty nonsensical change, but perhaps you want to create a ship that can not use any hullmods except the few that you whitelist. A patch like this would provide you with the ability to do that. Also note that this example showcases that you can have multiple patch handlers in one patch class.
+
+[[https://github.com/Lukas22041/PatchLib/blob/master/wiki/FirstPatchExample2.png]]
+
+However, patches are not free. There is some performance cost associated with running patches, not to much, but you should keep this in mind. Especially on a patch like this, that would now add additional code to run on every hullmod in the game. You should be careful with your scope, as you could accidentaly introduce performance issues by introducing slow code in to very commonly called methods. 
+
+```
 
 ## Mod Patching
 
