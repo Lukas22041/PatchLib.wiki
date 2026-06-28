@@ -10,6 +10,7 @@
 * 3 [[Reflection]]
 * 4 Example Patches
   * 4.1. [[Placeholder]]
-* 4 [[Exception Patching]]
-* 6 [[Obfuscation]]
+* 5 [[Exception Patching]]
+* 6 [[Kotlin]]
+* 7 [[Obfuscation]]
 
