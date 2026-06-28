@@ -34,4 +34,6 @@ For example, you can not patch PatchLibs own classes, and you can't patch core j
 
 ## Arbitrary Line Insertion
 
-PatchLib does not currently offer a way to modify specific lines of code in an arbitrary position within a method, just before or after a method executed. While adding this would likely be possible, a current focus of PatchLib is to keep the underlying code simple and easily maintainable, so it has not been considered for now.  
+PatchLib does not currently offer a way to modify specific lines of code in an arbitrary position within a method, just before or after a method executed. While adding this would likely be possible, a current focus of PatchLib is to keep the underlying code simple and easily maintainable, so it has not been considered for now. 
+
+You can achieve similar effects by using an ``@Before`` patch handler to skip the original methods content and replace it with a copy of the original code, with the specific line edited, but this would of course not have the compatibility advantages that inserting code directly would have.
