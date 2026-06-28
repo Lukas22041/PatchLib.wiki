@@ -11,9 +11,9 @@ but if you were for example planning to patch the loading process, that is not r
 ## Ignored Classes
 
 PatchLib has a list of packages that it ignores. It does this for both performance and stability reasons.  
-For example, you can not patch PatchLibs own classes, and you cant patch core java classes. Below you find a list of ignored packages. If you do have a genuine use for one of them, or a specific class in one of them, please create a Github issue for it.
+For example, you can not patch PatchLibs own classes, and you can't patch core java classes. Below you find a list of ignored packages. If you do have a genuine use for one of them, or a specific class in one of them, please create a Github issue for it.
 
-**Ignored:**
+**Ignored Packages:**
 - java.
 - javax.
 - jdk.
