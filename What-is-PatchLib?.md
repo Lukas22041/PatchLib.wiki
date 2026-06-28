@@ -3,7 +3,7 @@ This allows for making changes in places that are otherwise not possible. It is 
 
 ## How does it work?
 
-It does its work by registering a JavaAgent in the games vmparams. A JavaAgent, unlike normally started java programs, is provided with tools to modify javas code at runtime. PatchLib additionaly uses a library called "ByteBuddy" to make this modification much simpler.
+It does its work by attaching a JavaAgent. A JavaAgent, unlike a normal java program, is provided with tools to modify javas code at runtime. PatchLib uses a library called "ByteBuddy" to make this modification much simpler.
 
 PatchLib has essentially three things it does in the background.
 
