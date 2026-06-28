@@ -1,4 +1,4 @@
-Kotlin is another programming language that some people will use in place of Java for making Starsector mods.
+Kotlin is another programming language that some people use in place of Java for making Starsector mods.
 For those that do, PatchLib works essentialy the same as if used within Java code.
 
 The main difference is that Kotlin handles statics slightly different, so you have to make some adjustments.
