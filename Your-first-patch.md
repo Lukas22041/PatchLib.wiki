@@ -99,8 +99,63 @@ public class HullmodPatch {
 ## Patching Methods
 
 Now, our HullmodPatch class knows what its target is, but we want to be able to do something with it.  
-For this, we can declare patch handlers. A patch handler is a static method that has one of the following annotations:
+For this, we can declare patch handlers. A patch handler is a static method with no return value that has one of the following annotations:
 
 - ``@Before``: A patch handler that runs before a methods original code, can run its own code, modify the arguments the original code will receive, or skip the original code entirely.
 - ``@After``: A patch handler that runs after the methods original code, can run its own code and can modify the return value of the original method.
 - ``@Except``: A patch handler that runs when the targeted methods throw an Exception, more on it in [[Exception Patching]].
+
+To start, lets try making an @After patch handler.
+
+```java
+@Patch(targetSubtype = BaseHullMod.class)
+public class HullmodPatch {
+    @After(methodName = "addPostDescriptionSection")
+    public static void afterAddPostDescriptionSection(AfterContext context) {
+        System.out.println("Test");
+    }
+}
+```
+
+There are multiple things to note here, the **first** thing is the ``context`` parameter. Every handler requires this parameter (though you can name it whatever you want), otherwise the handler will not run. Importantly, there are three different types that can be given to this parameter, and it has to match the annotation that you are using.
+
+- ``@Before`` -> ``BeforeContext``
+- ``@After`` -> ``AfterContext``
+- ``@Except`` -> ``ExceptContext``
+
+The context is the way to read and modify information from the original method. So in our case we need the ``AfterContext`` as the parameters type.
+
+The second thing to note is that patch handlers also use filtering to work down the methods that they want to target. Same as ``@Patch``, they target everything by default, so a handler without and specific targeting will match any method in your target classes. The most common filter you are going to use is ``methodName`` to target a method by it's name.
+
+That alone is sometimes not enough though, many classes have overrides of the same method. In those cases you need to use multiple filters, like in the example below:
+
+```java
+@Patch(targetSubtype = BaseHullMod.class)
+public class HullmodPatch {
+    @After(methodName = "isSMod", parameters = { ShipAPI.class })
+    public static void afterIsSMod(AfterContext context) {
+        System.out.println("Test");
+    }
+}
+
+
+// Code below copied from BaseHullMod to serve as an example
+
+public boolean isSMod(MutableShipStatsAPI stats) {
+    if (stats == null || stats.getVariant() == null || spec == null) return false;
+    return stats.getVariant().getSMods().contains(spec.getId()) ||
+            stats.getVariant().getSModdedBuiltIns().contains(spec.getId());
+}
+public boolean isSMod(ShipAPI ship) {
+    if (ship == null || ship.getVariant() == null || spec == null) return false;
+    return ship.getVariant().getSMods().contains(spec.getId()) ||
+            ship.getVariant().getSModdedBuiltIns().contains(spec.getId());
+}
+```
+
+``BaseHullMod`` has two methods with the ``isSMod`` method. Because of this, using just ``methodName`` would target them both, which sometimes you may want, but in many cases you also do not want. For this specific case, it makes sense to also use the ``parameters`` filter to provide an array of the types that the method has. Since filters AND together, only a method that passes both filters will be picked, in this case the one with the ``ShipAPI`` parameter.
+
+
+## Mod Patching
+
+To close this specific guide of, it is worth nothing that PatchLib does not just target Starsector classes. It can also patch modded classes. If you use a class target like ``targetSubtype = BaseHullMod.class``, it will not only target Starsectors own hullmods, but also all modded hullmods that extend the plugin. This is often wanted, but you should be aware that patches can be very wide ranged and should consider the after effects of any patch you make.  
