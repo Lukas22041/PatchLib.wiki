@@ -1,0 +1,23 @@
+Kotlin is another programming language that some people will use in place of Java for making Starsector mods.
+For those that do, PatchLib works essentialy the same as if used within Java code.
+
+The main difference is that Kotlin handles statics slightly different, so you have to make slight adjustments.
+
+```kotlin
+@Patch(targetSubtype = BaseHullMod::class)
+object KPatch {
+
+    @JvmStatic
+    @After(methodName = "addPostDescriptionSection", )
+    fun afterPostDescriptionSection(context: AfterContext) {
+        var tooltip = context.getArg(0) as TooltipMakerAPI
+        tooltip.addPara("Description added by PatchLib!", 0f,
+            Misc.getHighlightColor(), Misc.getHighlightColor())
+    }
+
+}
+```
+
+Instead of using a normal ``class``, you want to use ``object`` as the functions have to be static. Alternatively, a ``companion object`` block also works. Every patch handling method also requires ``@JvmStatic`` annotated on it to make PatchLib able to read the method.
+
+[[https://github.com/Lukas22041/PatchLib/blob/master/wiki/KotlinExample.png]]
