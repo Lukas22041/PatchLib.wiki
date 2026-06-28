@@ -31,3 +31,7 @@ For example, you can not patch PatchLibs own classes, and you cant patch core ja
 - org.codehaus.commons.
 - com.intellij.
 - org.jetbrains.capture.
+
+## Arbitrary Line Insertion
+
+PatchLib does not currently offer a way to modify specific lines of code in an arbitrary position within a method, just before or after a method executed. While adding this would likely be possible, a current focus of PatchLib is to keep the underlying code simple and easily maintainable, so it has not been considered for now.  
