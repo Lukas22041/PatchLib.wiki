@@ -37,15 +37,52 @@ val modDependencies = listOf(
 )
 ```
 
-If you instead used [Wisps Intellij Template](https://github.com/wispborne/Starsector-IntelliJ-Template) then you want to click on ``File -> Project Structure -> Libraries -> starfarer.api`` and use the ``+`` button to add ``PatchLibAPI.jar`` from its folder.
+If you instead used [Wisps Intellij Template](https://github.com/wispborne/Starsector-IntelliJ-Template) you want to click on ``File -> Project Structure -> Libraries -> starfarer.api`` and use the ``+`` button to add ``PatchLibAPI.jar`` from its folder.
 
 <img src="https://github.com/Lukas22041/PatchLib/blob/master/wiki/PatchLib_Install_IntelliJ.png" alt="IntelliJ setup" width="900">
 
 ## Terminology
 
-- **Annotation**: Annotations add metadata to Java classes, methods and fields. They always startm with an ``@``
+- **Annotation**: Annotations add metadata to Java classes, methods and fields. They always start with an ``@``.
 - **Patch**: A java class with the ``@Patch`` annotation, which sets the target of what class will be patched.
-- **Patch Handler**: A method in a patch with a ``@Before`` / ``@After`` / ``@Exception`` annotation.
+- **Patch Handler**: A method in a patch with a ``@Before`` / ``@After`` / ``@Exception`` annotation, which inserts code in to target methods.
 - **Static method**: A static method is a method in java with the ``static`` keyword, that can be called without an instance of the class it is part of.
 
-## 
+## Creating a Patch
+
+To start your first patch, you want to create a new class and annotate it with ``@Patch``. PatchLib will scan every class in your mod for the ``@Patch`` annotation. As such you can place it anywhere in your ``src`` folder code as you want. To keep things clean, it is a good idea to put your patches in to a ``patches`` package. You could have one folder with all your packages, or have multiple based on the patches domain (i.e ``hullmods.patches`` for patches that target hullmods).  
+
+The name of your patch class should also be evocative of what it is doing. The more specific the better, as it will show up in the games log, which can make debugging a lot easier.  
+
+```java
+package yourModID.patches;
+
+import patchlib.api.patch.Patch;
+
+@Patch
+public class HullmodPatch {
+
+}
+```
+
+The code above is a patch that PatchLib would be able to find during a scan, though since there are no patch handlers yet, it will not do anything yet.
+One worthwhile detail is that currently, this **patch targets every class** in the game. By default, Patches and Patch Handlers target everything unfiltered, it is your job to narrow it down. You can do so by passing in parameters to the ``@Patch`` annotation.  
+
+One of the filters that you will use the most is ``targetClass`` and ``targetClassName``. Is the filter that narrows things down the most, by simply declaring which class you want to patch.
+
+```java
+//Directly reference the class.
+@Patch(targetClass = PhaseAnchor.class)
+public class PhaseAnchorPatch {
+
+}
+
+//Vanilla classes that are in the games "data" folder can not be refered to by a class reference,
+//you have to write down their package + class name.
+@Patch(targetClassName = "data.hullmods.HardenedShieldEmitter")
+public class HardenedShieldsPatch {
+
+}
+```
+
+## Targeting Methods
