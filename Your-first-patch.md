@@ -85,7 +85,7 @@ public class HardenedShieldsPatch {
 }
 ```
 
-Another filter that you will most likely come to use is ``targetSubtype`` and `´targetSubtypeName``. They filter down to everything that is a subtype, i.e, extends/implements, the mentioned class. For the example we are going with, we will use this exact filter to target every class that extends BaseHullmod.
+Another filter that you will most likely come to use is ``targetSubtype`` and ``targetSubtypeName``. They filter down to everything that is a subtype, i.e, extends/implements, the mentioned class. For the example we are going with, we will use this exact filter to target every class that extends BaseHullmod.
 
 ```java
 @Patch(targetSubtype = BaseHullMod.class)
@@ -96,4 +96,11 @@ public class HullmodPatch {
 
 > Patches can have multiple filters. This is not quite relevant to use on your average API class, but can be useful when working with the games obfuscated code. If you have multiple filters, they **AND** together, meaning that all conditions need to pass for a class to be matched.
 
-## Targeting Methods
+## Patching Methods
+
+Now, our HullmodPatch class knows what its target is, but we want to be able to do something with it.  
+For this, we can declare patch handlers. A patch handler is a static method that has one of the following annotations:
+
+- ``@Before``: A patch handler that runs before a methods original code, can run its own code, modify the arguments the original code will receive, or skip the original code entirely.
+- ``@After``: A patch handler that runs after the methods original code, can run its own code and can modify the return value of the original method.
+- ``@Except``: A patch handler that runs when the targeted methods throw an Exception, more on it in [[Exception Patching]].
