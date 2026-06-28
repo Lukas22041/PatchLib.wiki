@@ -51,6 +51,25 @@ Those methods allow retrieving and setting the arguments that the method receive
 A utility that wraps the functionality of getArg/setArg in to a typed wrapper.  
 ``Ref`` is just a wrapper on which you can call ``get()`` and ``set()``
 
+***
+
+```java
+boolean isSkipOriginal();
+```
+
+Returns true when an ``@Before`` patch skipped the original method. 
+
+***
+
+```java
+PatchData getData();
+```
+
+This is a data map where you can store per-instance data in. The data is stored weakly, so once the instance is garbage collected, it will be too.
+There is an important piece of information on it, which is that it has two different put functions. ``put`` and ``putWeak``. For most usecases, you should use ``put``.
+
+``putWeak`` is required when the value you are storing is being referenced by the instance you are storing it on. ``put`` would in those cases create a memory leak. A common case for this is UI elements. If for example you created a UI element and attached it as a child to the instance, and then stored it, this would leak as they prevent eachother from being garbage collected. ``putWeak`` ensures that this wont happen, but it also means that if nothing else holds your data, it will be garbage collected almost immediately, so it can't be used in other cases.
+
 ## BeforeContext
 
 
