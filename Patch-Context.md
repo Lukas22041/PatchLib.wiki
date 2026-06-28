@@ -94,15 +94,31 @@ Reflection Utilities, at their basic they allow you to retrieve and set private/
 More on them in the [[Reflection]] page.
 
 ## BeforeContext
-The ``@Before`` patch currently only has one exclusive method to its context.
 
 ```java
 void skipOriginal(Object returnValue);
 ```
 
-
+This method will force a skip of the original methods code. Because of this, when that method has a return value, you need to provide it in that methods place. If the method is ``void``, then you can just return ``null``.
 
 ## AfterContext
 
+```java
+Object getReturnValue();
+<T> T getInferredReturnValue();
+void setReturnValue(Object newReturnValue);
+```
+
+Methods for retrieving and setting the return value.  
+Patches inherit the last return value that was set, so if multiple patches work on one method, it always receives the latest return value.
 
 ## ExceptContext
+
+```
+Throwable getThrown();
+void replaceThrown(Throwable newThrown);
+void suppressException(Object returnValue);
+boolean isSuppressed();
+```
+
+Methods for reading and manipulating a thrown Exception.
