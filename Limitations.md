@@ -27,7 +27,7 @@ For example, you can not patch PatchLibs own classes, and you can't patch core j
 - org.graalvm.
 - com.oracle.
 - oracle.
-- org.codehaus.janino. //Does not block patching janino loaded classes, just janino itself.
+- org.codehaus.janino. (Does not block patching janino loaded classes, just janino itself)
 - org.codehaus.commons.
 - com.intellij.
 - org.jetbrains.capture.
