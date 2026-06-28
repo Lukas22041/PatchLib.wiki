@@ -1,4 +1,4 @@
-Patch Context refers to the class provided to every patch that provides tools to work with.  
+Patch context refers to the classes provided to every patch that provides tools to work with.  
 Every ``@Before`` / ``@After`` / ``@Except`` patch has a corresponding context class:
 
 - ``@Before`` -> ``BeforeContext``
@@ -94,6 +94,12 @@ Reflection Utilities, at their basic they allow you to retrieve and set private/
 More on them in the [[Reflection]] page.
 
 ## BeforeContext
+The ``@Before`` patch currently only has one exclusive method to its context.
+
+```java
+void skipOriginal(Object returnValue);
+```
+
 
 
 ## AfterContext
