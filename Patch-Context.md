@@ -90,7 +90,7 @@ boolean hasField(String name);
 boolean hasField(String name, Object instance);
 ```
 
-Reflection Utilities, at their basic they allow you to retrieve and set private/protected variables, and call private/protected methods.
+Reflection utilities, at their basic they allow you to retrieve and set private/protected variables, and call private/protected methods.
 More on them in the [[Reflection]] page.
 
 ## BeforeContext
