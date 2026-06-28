@@ -1,7 +1,7 @@
 You can only patch declared methods on a Java class with PatchLib.  
 A declared method is one that the class itself defines, lets take a look at some examples to get a more clear understanding.
 
-Lets say we have a simple patch to "NavRelay.isApplicableToShip".
+Lets say we have a simple patch to ``NavRelay.isApplicableToShip``.
 We just want to make the hullmod never applicable to any ship, ever.
 
 Your first instinct might be to write a patch like this:
