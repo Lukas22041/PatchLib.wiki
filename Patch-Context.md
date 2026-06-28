@@ -69,6 +69,30 @@ There is an important piece of information on it, which is that it has two diffe
 
 ``putWeak`` is required when the value you are storing is being referenced by the instance you are storing it on. ``put`` would in those cases create a memory leak. A common case for this is UI elements. If for example you created a UI element and attached it as a child to the instance, and then stored it, this would leak as they prevent eachother from being garbage collected. ``putWeak`` ensures that this wont happen, but it also means that if nothing else holds your data, it will be garbage collected almost immediately, so it can't be used in other cases.
 
+***
+
+```java
+<T> Ref<T> getField(FieldQuery query);
+<T> Ref<T> getField(FieldQuery query, Object instance);
+<T> Ref<T> getField(String name);
+<T> Ref<T> getField(String name, Object instance);
+MethodRef getMethod(MethodQuery query);
+MethodRef getMethod(MethodQuery query, Object instance);
+MethodRef getMethod(String name);
+MethodRef getMethod(String name, Object instance);
+boolean hasMethod(MethodQuery query);
+boolean hasMethod(MethodQuery query, Object instance);
+boolean hasMethod(String name);
+boolean hasMethod(String name, Object instance);
+boolean hasField(FieldQuery query);
+boolean hasField(FieldQuery query, Object instance);
+boolean hasField(String name);
+boolean hasField(String name, Object instance);
+```
+
+Reflection Utilities, at their basic they allow you to retrieve and set private/protected variables, and call private/protected methods.
+More on them in the [[Reflection]] page.
+
 ## BeforeContext
 
 
