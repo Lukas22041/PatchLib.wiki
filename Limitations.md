@@ -37,3 +37,9 @@ For example, you can not patch PatchLibs own classes, and you can't patch core j
 PatchLib does not currently offer a way to modify specific lines of code in an arbitrary position within a method, just before or after a method executed. While adding this would likely be possible, a current focus of PatchLib is to keep the underlying code simple and easily maintainable, so it has not been considered for now. 
 
 You can achieve similar effects by using an ``@Before`` patch handler to skip the original methods content and replace it with a copy of the original code, with the specific line edited, but this would of course not have the compatibility advantages that inserting code directly would have.
+
+## Performance
+
+PatchLib has to box/unbox primitive parameters in method arguments and needs to create its PatchContext class on every patched method (once per execution, no matter how many patches). This means that any method that it patches will inherently get a tiny performance hit. This is usually negligible, but you should keep this impact in mind when patching methods, like an advance(), that is called on thousands of objects.
+
+PatchLib also has a performance impact whenever a class that is patched is loaded, but to mitigate this, PatchLib preloads all vanilla classes during the games load, to avoid stutters mid-session. 
