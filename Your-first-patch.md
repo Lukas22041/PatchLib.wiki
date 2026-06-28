@@ -216,13 +216,13 @@ public class HullmodPatch {
 
 }
 
+```
+
 This patch makes the medusa unable to install any hullmod. A pretty nonsensical change, but perhaps you want to create a ship that can not use any hullmods except the few that you whitelist. A patch like this would provide you with the ability to do that. Also note that this example showcases that you can have multiple patch handlers in one patch class.
 
 [[https://github.com/Lukas22041/PatchLib/blob/master/wiki/FirstPatchExample2.png]]
 
 However, patches are not free. There is some performance cost associated with running patches, not to much, but you should keep this in mind. Especially on a patch like this, that would now add additional code to run on every hullmod in the game. You should be careful with your scope, as you could accidentaly introduce performance issues by introducing slow code in to very commonly called methods. 
-
-```
 
 ## Mod Patching
 
