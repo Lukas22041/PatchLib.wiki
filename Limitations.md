@@ -3,7 +3,9 @@ While PatchLib opens up core modding capabilities a lot there are still some lim
 ## Load Time
 
 PatchLib can only apply its patches at onApplicationLoad in its own PatchLibModPlugin.
-This means that any code before this point will not be patched. For most mods this wont be much of an issue, 
+It does load before most other mods due to the "!" at the beginning of its name, which places it early in the load order.
+
+This means that any code before onApplicationLoad will not be patched. For most mods this wont be much of an issue, 
 but if you were for example planning to patch the loading process, that is not really feasible.
 
 ## Ignored Classes
