@@ -5,7 +5,7 @@ The main difference is that Kotlin handles statics slightly different, so you ha
 
 ```kotlin
 @Patch(targetSubtype = BaseHullMod::class)
-object KPatch {
+object KotlinPatch {
 
     @JvmStatic
     @After(methodName = "addPostDescriptionSection", )
