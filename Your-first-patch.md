@@ -85,4 +85,15 @@ public class HardenedShieldsPatch {
 }
 ```
 
+Another filter that you will most likely come to use is ``targetSubtype`` and `´targetSubtypeName``. They filter down to everything that is a subtype, i.e, extends/implements, the mentioned class. For the example we are going with, we will use this exact filter to target every class that extends BaseHullmod.
+
+```java
+@Patch(targetSubtype = BaseHullMod.class)
+public class HullmodPatch {
+
+}
+```
+
+> Patches can have multiple filters. This is not quite relevant to use on your average API class, but can be useful when working with the games obfuscated code. If you have multiple filters, they **AND** together, meaning that all conditions need to pass for a class to be matched.
+
 ## Targeting Methods
