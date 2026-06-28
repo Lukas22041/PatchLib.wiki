@@ -6,7 +6,6 @@
 * 2 Matching
   * 2.1  [[Method Matching]]
   * 2.2  [[Class Matching]]
-  * 2.3  [[Supertype Matching]]
 * 3 [[Reflection]]
 * 4 Example Patches
   * 4.1. [[Placeholder]]
