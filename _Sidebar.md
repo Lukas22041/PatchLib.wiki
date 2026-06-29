@@ -14,6 +14,6 @@
 * 6 [[Patching with Kotlin]]
 * 7 [[Obfuscation]]
 * 8 Example Patches
-  * 8.1. [[Calling things before and after a patched method]]
+  * 8.1. [[Calling code before and after a patched method]]
   * 8.2. [[Modifying return values]]
   * 8.3. [[Modifying passed in arguments]]
