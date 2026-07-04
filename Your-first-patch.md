@@ -45,12 +45,12 @@ If you instead used [Wisps Intellij Template](https://github.com/wispborne/Stars
 
 - **Annotation**: Annotations add metadata to Java classes, methods and fields. They always start with an ``@``.
 - **Patch**: A java class with the ``@Patch`` annotation, which sets the target of what class will be patched.
-- **Patch Handler**: A method in a patch with a ``@Before`` / ``@After`` / ``@Exception`` annotation, which inserts code in to target methods.
+- **Patch Handler**: A method in a patch with a ``@Before`` / ``@After`` / ``@Except`` annotation, which inserts code in to target methods.
 - **Static method**: A static method is a method in java with the ``static`` keyword, that can be called without an instance of the class it is part of.
 
 ## Creating a Patch
 
-To start your first patch, you want to create a new class and annotate it with ``@Patch``. PatchLib will scan every class in your mod for the ``@Patch`` annotation. As such you can place it anywhere in your ``src`` folder code as you want. To keep things clean, it is a good idea to put your patches in to a ``patches`` package. You could have one folder with all your packages, or have multiple based on the patches domain (i.e ``hullmods.patches`` for patches that target hullmods).  
+To start your first patch, you want to create a new class and annotate it with ``@Patch``. PatchLib will scan every class in your mod for the ``@Patch`` annotation. As such you can place it anywhere in your ``src`` folder code as you want. To keep things clean, it is a good idea to put your patches in to a ``patches`` package. You could have one folder with all your patches, or have multiple based on the patches domain (i.e ``hullmods.patches`` for patches that target hullmods).  
 
 The name of your patch class should also be evocative of what it is doing. The more specific the better, as it will show up in the games log, which can make debugging a lot easier.  
 
@@ -66,29 +66,29 @@ public class HullmodPatch {
 ```
 
 The code above is a patch that PatchLib would be able to find during a scan, though since there are no patch handlers yet, it will not do anything yet.
-One worthwhile detail is that currently, this **patch targets every class** in the game. By default, Patches and Patch Handlers target everything unfiltered, it is your job to narrow it down. You can do so by passing in parameters to the ``@Patch`` annotation.  
+One worthwhile detail is that currently, this **patch targets every class** in the game. By default, Patches and Patch Handlers target everything unfiltered, it is your job to narrow it down. You can do so by passing a ``target`` filter to the ``@Patch`` annotation. The class filter is a ``@ClassMatch`` annotation.
 
-One of the filters that you will use the most is ``targetClass`` and ``targetClassName``. Is the filter that narrows things down the most, by simply declaring which class you want to patch.
+One of the filters that you will use the most is ``type`` and ``typeName``. Is the filter that narrows things down the most, by simply declaring which class you want to patch.
 
 ```java
 //Directly reference the class.
-@Patch(targetClass = PhaseAnchor.class)
+@Patch(target = @ClassMatch(type = PhaseAnchor.class))
 public class PhaseAnchorPatch {
 
 }
 
 //Vanilla classes that are in the games "data" folder can not be refered to by a class reference,
 //you have to write down their package + class name.
-@Patch(targetClassName = "data.hullmods.HardenedShieldEmitter")
+@Patch(target = @ClassMatch(typeName = "data.hullmods.HardenedShieldEmitter"))
 public class HardenedShieldsPatch {
 
 }
 ```
 
-Another filter that you will most likely come to use is ``targetSubtype`` and ``targetSubtypeName``. They filter down to everything that is a subtype, i.e, extends/implements, the mentioned class. For the example we are going with, we will use this exact filter to target every class that extends BaseHullmod.
+Another filter that you will most likely come to use is ``subtype`` and ``subtypeName``. They filter down to everything that is a subtype, i.e, extends/implements, the mentioned class. For the example we are going with, we will use this exact filter to target every class that extends BaseHullmod.
 
 ```java
-@Patch(targetSubtype = BaseHullMod.class)
+@Patch(target = @ClassMatch(subtype = BaseHullMod.class))
 public class HullmodPatch {
 
 }
@@ -108,9 +108,9 @@ For this, we can declare patch handlers. A patch handler is a static method with
 To start, lets try making an @After patch handler.
 
 ```java
-@Patch(targetSubtype = BaseHullMod.class)
+@Patch(target = @ClassMatch(subtype = BaseHullMod.class))
 public class HullmodPatch {
-    @After(methodName = "addPostDescriptionSection")
+    @After(target = @MethodMatch(methodName = "addPostDescriptionSection"))
     public static void afterAddPostDescriptionSection(AfterContext context) {
         System.out.println("Test");
     }
@@ -125,14 +125,14 @@ There are multiple things to note here, the **first** thing is the ``context`` p
 
 The context is the way to read and modify information from the original method. So in our case we need the ``AfterContext`` as the parameters type.
 
-The second thing to note is that patch handlers also use filtering to work down the methods that they want to target. Same as ``@Patch``, they target everything by default, so a handler without and specific targeting will match any method in your target classes. The most common filter you are going to use is ``methodName`` to target a method by it's name.
+The second thing to note is that patch handlers also use filtering to work down the methods that they want to target. Same as ``@Patch``, they target everything by default, so a handler without and specific targeting will match any method in your target classes. The method filter is a ``@MethodMatch`` annotation, and the most common filter you are going to use is ``methodName`` to target a method by it's name.
 
 That alone is sometimes not enough though, many classes have overrides of the same method. In those cases you need to use multiple filters, like in the example below:
 
 ```java
-@Patch(targetSubtype = BaseHullMod.class)
+@Patch(target = @ClassMatch(subtype = BaseHullMod.class))
 public class HullmodPatch {
-    @After(methodName = "isSMod", parameters = { ShipAPI.class })
+    @After(target = @MethodMatch(methodName = "isSMod", parameters = { ShipAPI.class }))
     public static void afterIsSMod(AfterContext context) {
         System.out.println("Test");
     }
@@ -161,9 +161,9 @@ So far we haven't quite done much with our @After patch, so lets get started on 
 For this, we will be making use of utilities provided by the ``context`` parameter.
 
 ```java
-@Patch(targetSubtype = BaseHullMod.class)
+@Patch(target = @ClassMatch(subtype = BaseHullMod.class))
 public class HullmodPatch {
-    @After(methodName = "addPostDescriptionSection")
+    @After(target = @MethodMatch(methodName = "addPostDescriptionSection"))
     public static void afterAddPostDescriptionSection(AfterContext context) {
         //context.getSelf() gives you the object that the patched method is currently executed on
         BaseHullMod self = (BaseHullMod) context.getSelf();
@@ -188,10 +188,10 @@ This patch adds extra text to all hullmod tooltips. As can be seen, the ``contex
 Those utilities are available to all patch types, but one method on ``context`` that is exclusive to ``@After`` patches is the ``getReturnValue`` and ``setReturnValue`` methods. With them you can inspect the values that were returned, modify them or replace them outright. 
 
 ```java
-@Patch(targetSubtype = BaseHullMod.class)
+@Patch(target = @ClassMatch(subtype = BaseHullMod.class))
 public class HullmodPatch {
 
-    @After(methodName = "isApplicableToShip")
+    @After(target = @MethodMatch(methodName = "isApplicableToShip"))
     public static void afterIsApplicableToShip(AfterContext context) {
         //Get the ship that is passed to the method
         ShipAPI ship = (ShipAPI) context.getArg(0);
@@ -202,7 +202,7 @@ public class HullmodPatch {
         }
     }
 
-    @After(methodName = "getUnapplicableReason")
+    @After(target = @MethodMatch(methodName = "getUnapplicableReason"))
     public static void afterGetUnapplicableReason(AfterContext context) {
 
         //Get the ship that is passed to the method
@@ -226,4 +226,4 @@ However, patches are not free. There is some performance cost associated with ru
 
 ## Mod Patching
 
-To close this specific guide of, it is worth nothing that PatchLib does not just target Starsector classes. It can also patch modded classes. If you use a class target like ``targetSubtype = BaseHullMod.class``, it will not only target Starsectors own hullmods, but also all modded hullmods that extend the plugin. This is often wanted, but you should be aware that patches can be very wide ranged and should consider the after effects of any patch you make.  
+To close this specific guide of, it is worth nothing that PatchLib does not just target Starsector classes. It can also patch modded classes. If you use a class target like ``@ClassMatch(subtype = BaseHullMod.class)``, it will not only target Starsectors own hullmods, but also all modded hullmods that extend the plugin. This is often wanted, but you should be aware that patches can be very wide ranged and should consider the after effects of any patch you make.  
