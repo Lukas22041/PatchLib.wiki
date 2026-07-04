@@ -7,10 +7,10 @@ We just want to make the hullmod never applicable to any ship, ever.
 Your first instinct might be to write a patch like this:
 
 ```java
-@Patch(targetClass = NavRelay.class)
+@Patch(target = @ClassMatch(type = NavRelay.class))
 public class HullmodPatch {
 
-    @After(methodName = "isApplicableToShip")
+    @After(target = @MethodMatch(methodName = "isApplicableToShip"))
     public static void afterIsApplicableToShip(AfterContext context) {
         context.setReturnValue(false);
     }
@@ -60,10 +60,10 @@ Instead of patching the method on the class itself, you patch the class the meth
 This would look something like this:
 
 ```java
-@Patch(targetClass = BaseHullMod.class)
+@Patch(target = @ClassMatch(type = BaseHullMod.class))
 public class HullmodPatch {
 
-    @After(methodName = "isApplicableToShip")
+    @After(target = @MethodMatch(methodName = "isApplicableToShip"))
     public static void afterIsApplicableToShip(AfterContext context) {
         BaseHullMod self = (BaseHullMod) context.getSelf();
         if (self instanceof NavRelay) {
