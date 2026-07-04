@@ -31,9 +31,3 @@ For example, you can not patch PatchLibs own classes, and you can't patch core j
 - org.codehaus.commons.
 - com.intellij.
 - org.jetbrains.capture.
-
-## Performance
-
-PatchLib has to box/unbox primitive values in method arguments and return values, and needs to create its PatchContext class on every patched method (once per execution, no matter how many patches). This means that any method that it patches will inherently get a tiny performance hit. This is usually negligible, but you should keep this impact in mind when patching methods, like an advance(), that is called on thousands of objects.
-
-PatchLib also has a performance impact whenever a class that is patched is loaded, but to mitigate this, PatchLib preloads all vanilla classes during the games load, to avoid stutters mid-session. 
