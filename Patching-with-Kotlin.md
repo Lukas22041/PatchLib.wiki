@@ -20,4 +20,6 @@ object KotlinPatch {
 
 Instead of using a normal ``class``, you want to use ``object`` as the functions have to be static. Alternatively, a ``companion object`` block also works. Every patch handling method also requires ``@JvmStatic`` annotated on it to make PatchLib able to read the method.
 
+Also note that in kotlin, nested annotations (i.e ``MethodMatch``) do not have an ``@`` in front of them).
+
 [[https://github.com/Lukas22041/PatchLib/blob/master/wiki/KotlinExample.png]]
