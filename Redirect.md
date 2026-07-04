@@ -1,1 +1,3 @@
-Note: Not compatible with Janino.
+
+
+Note: Not usable on janino compiled code (data folder).
