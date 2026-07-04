@@ -4,11 +4,11 @@ For those that do, PatchLib works essentialy the same as if used within Java cod
 The main difference is that Kotlin handles statics slightly different, so you have to make some adjustments.
 
 ```kotlin
-@Patch(targetSubtype = BaseHullMod::class)
+@Patch(target = ClassMatch(subtype = BaseHullMod::class))
 object KotlinPatch {
 
     @JvmStatic
-    @After(methodName = "addPostDescriptionSection", )
+    @After(target = MethodMatch(methodName = "addPostDescriptionSection"))
     fun afterPostDescriptionSection(context: AfterContext) {
         var tooltip = context.getArg(0) as TooltipMakerAPI
         tooltip.addPara("Description added by PatchLib!", 0f,
