@@ -21,6 +21,7 @@ Following is a short list of capabilities:
 - Replace or modify the return value of a method.
 - Replace or modify the parameters passed to a method.
 - Skip a methods original code and insert your own.
+- Redirect method calls, field reads, field writes and object construction within a methods body.
 
 It is also worth noting that patches dont just target a single method, they match as much as the filter allows.  
 A single patch can overwrite a method in everything that implements `BaseHullmod` for example.
