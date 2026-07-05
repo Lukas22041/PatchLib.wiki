@@ -224,6 +224,15 @@ This patch makes the medusa unable to install any hullmod. A pretty nonsensical 
 
 However, patches are not free. There is some performance cost associated with running patches, not to much, but you should keep this in mind. Especially on a patch like this, that would now add additional code to run on every hullmod in the game. You should be careful with your scope, as you could accidentaly introduce performance issues by introducing slow code in to very commonly called methods. 
 
+## Debug Menu
+
+You can press ``CTRL + P`` on the title screen or in the campaign to open the debug menu for PatchLib.  
+You can use it to search what classes your patch has actually applied to.
+
+[[https://github.com/Lukas22041/PatchLib/blob/master/wiki/DebugMenu.png]]
+
+This can be very useful to ensure that you aren't accidentaly patching things that you do not want to patch. However, keep in mind that this only displays targets that were already patched. PatchLib only patches classes that already loaded. PatchLib does pre-load all vanilla classes, but some modded classes may only get loaded in the campaign or combat at a later point.
+
 ## Mod Patching
 
 To close this specific guide of, it is worth nothing that PatchLib does not just target Starsector classes. It can also patch modded classes. If you use a class target like ``@ClassMatch(subtype = BaseHullMod.class)``, it will not only target Starsectors own hullmods, but also all modded hullmods that extend the plugin. This is often wanted, but you should be aware that patches can be very wide ranged and should consider the after effects of any patch you make.  
