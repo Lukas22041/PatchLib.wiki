@@ -134,6 +134,14 @@ void setLocal(String key, Object value);
 
 Stores a value for the duration of the current method call, shared with all before/after/except patches on that same call. Unlike ``getData``, which lives as long as the instance, these values only last until the call returns. A common use is handing a value from an ``@Before`` to the matching ``@After``.
 
+***
+
+```java
+boolean isMostDerivedCall();
+```
+
+Returns true when the running method is the instance's most derived implementation of that method. It is also true on static methods and when there is no instance. This matters when you target with ``subtype``, since that patches both the derived method and the inherited one. If the derived method calls ``super()``, your patch runs on both and fires more than once on the same object, so checking this lets you keep it to a single run.
+
 ## BeforeContext
 
 ```java
