@@ -8,7 +8,7 @@ It does its work by attaching a JavaAgent. A JavaAgent, unlike a normal java pro
 PatchLib has essentially three things it does in the background.
 
 **1.** Scan for `@Patch` and patch handler annotations in jars of enabled mods.  
-**2.** Modify the targets defined by a Patch to add a **dispatching** function to the start and the end of the method.  
+**2.** Modify the targets defined by a Patch to add a **dispatching** function to the method.  
 **3.** Those dispatching functions now delegate work to mods that registered themself for those methods with their patches.  
 
 It does those complicated things in the background, but mods themself can just use PatchLib's API to easily patch things that they want.
