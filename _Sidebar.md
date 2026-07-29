@@ -17,3 +17,4 @@
   * 7.1. [[Calling code before and after a patched method]]
   * 7.2. [[Modifying return values]]
   * 7.3. [[Modifying passed in arguments]]
+* 8 [[Internal Documentation]]
