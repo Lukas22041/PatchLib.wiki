@@ -34,3 +34,8 @@ Starsector is a game that already has a pretty well defined API, but there are s
 
 As mentioned, Starsector already has a rich API. If something in starsector lets you do something with low resistance, you should use that functionality. 
 While stable on their own, to many mods with to many massive patches can become an instability problem, so while this is a very powerful tool, you should try to use it well.
+
+
+
+Test
+![Test](/images/FirstPatchExample1.png)

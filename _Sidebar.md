@@ -1,5 +1,5 @@
 * 1 PatchLib basics  
-  * 1.1. [[What is PatchLib?]]
+  * 1.1. [[What is PatchLib]]
   * 1.2. [[Your first patch]]
   + 1.3. [[Limitations]]
   * 1.4. [[Patch Types]]
@@ -18,6 +18,3 @@
   * 7.2. [[Modifying return values]]
   * 7.3. [[Modifying passed in arguments]]
 * 8 [[Internal Documentation]]
-
-Test
-![Test](/images/FirstPatchExample1.png)
