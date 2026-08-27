@@ -1,10 +1,10 @@
 - Introduction to Patchlib
   - [[Capabilities]]
   - [[How patching works]]
-  - [[Limitations]]
   - [[Setting up the dependency]]
   - [[Your first patch]]
   - [[Matching targets]]
+  - [[Limitations]]
   - [[Reflection]]
   - [[Non-declared methods]]
 - Patch Types
