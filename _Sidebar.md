@@ -1,4 +1,5 @@
 - Introduction to Patchlib
+  - [[Capabilities]]
   - [[How patching works]]
   - [[Limitations]]
   - [[Setting up the dependency]]
