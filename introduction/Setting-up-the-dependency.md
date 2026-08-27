@@ -10,7 +10,7 @@ First you want to modify your mods ``mod_info.json`` to declare PatchLib as a de
   ],
 ```
 
-Afterwards, you want to add ``PatchLibAPI.jar`` from ``PatchLib/jars/`` as a reference to your project. **Do not** add the other jars in the same folder. The process for this depends on how your mod is setup. If you used the mod template from [Galatia Academy](https://galatia-academy.dev/wiki/mod-setup) then modify ``modDepencendies`` in your ``build.gradle.kts`` file.
+Afterwards, you want to add ``PatchLibAPI.jar`` from ``PatchLib/jars/`` as a reference to your project. **Do not** add the other jars from the same folder. The process for this depends on how your mod is setup. If you used the mod template from [Galatia Academy](https://galatia-academy.dev/wiki/mod-setup) then modify ``modDepencendies`` in your ``build.gradle.kts`` file.
 
 ```kotlin
 val modDependencies = listOf(
