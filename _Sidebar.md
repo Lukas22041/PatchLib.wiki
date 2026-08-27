@@ -17,4 +17,4 @@
     - [[Redirect Field Write]]
 - [[Working with obfuscated code]]
 - [[Internal Documentation]]
-  - [[How does PatchLib work?]]
+  - [[How PatchLib works]]

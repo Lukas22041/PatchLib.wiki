@@ -36,6 +36,5 @@ It modifies the return value to increase the real value by 1000, changing the in
         - [[Redirect Field Read]]
         - [[Redirect Field Write]]
 - [[Working with obfuscated code]]
-- [[Patching with Kotlin]]
 - [[Internal Documentation]]
-    - [[How does PatchLib work?]]
+    - [[How PatchLib works]]
