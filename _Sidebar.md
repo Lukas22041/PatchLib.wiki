@@ -16,5 +16,7 @@
     - [[Redirect Field Read]]
     - [[Redirect Field Write]]
 - [[Working with obfuscated code]]
+- [[Class Scanning]]
+- [[Patching-with-Kotlin]]
 - [[Internal Documentation]]
   - [[How PatchLib works]]
