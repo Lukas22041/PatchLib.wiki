@@ -17,6 +17,6 @@
     - [[Redirect Field Write]]
 - [[Working with obfuscated code]]
 - [[Class Scanning]]
-- [[Patching-with-Kotlin]]
+- [[Patching with Kotlin]]
 - [[Internal Documentation]]
   - [[How PatchLib works]]

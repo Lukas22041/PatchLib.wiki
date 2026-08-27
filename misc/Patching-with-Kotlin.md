@@ -22,5 +22,4 @@ Instead of using a normal ``class``, you want to use ``object`` as the functions
 
 Also note that in kotlin, nested annotations (i.e ``MethodMatch``) do not have an ``@`` in front of them).
 
-![Test](KotlinExample.png)
-![Test](images/FirstPatchExample1.png)
+![Screenshot](images/KotlinExample.png)
