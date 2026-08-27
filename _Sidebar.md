@@ -1,6 +1,7 @@
 - Introduction to Patchlib
   - [[How patching works]]
   - [[Limitations]]
+  - [[Setting up the dependency]]
   - [[Your first patch]]
   - [[Matching targets]]
   - [[Reflection]]
