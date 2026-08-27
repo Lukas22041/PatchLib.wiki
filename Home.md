@@ -22,7 +22,7 @@ It modifies the return value to increase the real value by 1000, changing the in
 ### Programming Knowledge
 
 This wiki asumes that you have a basic understanding of both Java programming and Starsector modding.
-If you are lacking either, it is recommended that you do not use this library, as it is easy to break things unknowingly with it.
+If you are lacking either, it is recommended that you do not use this library, as it is easy to break things unknowingly with it otherwise.
 
 ### How to navigate
 
