@@ -37,5 +37,3 @@ While stable on their own, to many mods with to many massive patches can become 
 
 
 
-Test
-![Test](images/FirstPatchExample1.png)
