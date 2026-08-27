@@ -18,3 +18,6 @@
   * 7.2. [[Modifying return values]]
   * 7.3. [[Modifying passed in arguments]]
 * 8 [[Internal Documentation]]
+
+Test
+![Test](/images/FirstPatchExample1.png)
