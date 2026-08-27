@@ -17,7 +17,7 @@ public class TestPatch {
 This is a simple **patch** which adds additional code to **after** the original code of the getCycle method in starsectors CampaignClock class.
 It modifies the return value to increase the real value by 1000, changing the in-game display value.
 
-![Test](images/PatchLibClockPatch.png)
+![Screenshot](https://github.com/Lukas22041/PatchLib.wiki/blob/master/images/PatchLibClockPatch.png)
 
 ### Programming Knowledge
 
@@ -27,4 +27,4 @@ If you are lacking either, it is recommended that you do not use this library, a
 ### How to navigate
 
 On the right side, you can find the Navbar with links to all pages. When first getting started, 
-you should start with the **Introduction to PatchLib** section and go through each page one by one. 
+you should being with the **Introduction to PatchLib** section and go through each page one by one. 
