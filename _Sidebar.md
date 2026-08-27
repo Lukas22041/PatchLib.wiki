@@ -1,3 +1,4 @@
+- [Home](Home)
 - Introduction to Patchlib
   - [[Capabilities]]
   - [[How patching works]]
