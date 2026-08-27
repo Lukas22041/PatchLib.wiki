@@ -1,10 +1,10 @@
-This page describes how the actual patching progress works. You do not need to fully grasp every aspect explained here to make use of the library, 
-it purposefully abstracts most of it away from you, but having this knowledge may help in grasping aspects of the library.
+This page describes how PatchLib works. You do not need to fully grasp every aspect explained here to make use of the library, 
+it purposefully abstracts most of it away from you. You may skip this page if you want to.
 
 ### Bytecode
 
-At its core, PatchLib is a Java bytecode modification library. As you should know, java programs do not simply execute the code that you provide in your .java files. 
-Those have to be first **compiled** in to a more fitting format. This compilation turns your **java code** in to **java bytecode**, which is usually stored in .class files. 
+At its core, PatchLib is a Java bytecode modification library. As you should know, java programs do not simply execute the code that you provide in your ``.java`` files. 
+Those have to be first **compiled** in to a more fitting format. This compilation turns your **java code** in to **java bytecode**, which is usually stored in ``.class`` files. 
 This bytecode is essentially just a list of instructions that the Java Virtual machine understands how to execute.
 
 Following is a normal block of normal java code:
@@ -22,7 +22,7 @@ This is then turned in to a list of bytecode instructions that look somewhat lik
 ```
 
 A semi-distinct feature of Java as a programming language here is that this compilation does not have an optimization step involved. 
-This is a key feature that makes bytecode patching possible, as it makes the bytecode instructions very consistent and the same across all platforms.
+This is a key feature that makes bytecode patching possible, as it keeps the bytecode instructions to be consistent and the same across all platforms.
 
 > Note that this does not imply that java code never gets optimizations applied, it simply happens later down the chain through the Just-in-Time compiler
 
