@@ -1,16 +1,16 @@
 
-As discussed on the prior page, patches in PatchLib often require you to filter down to your target.
+As discussed on the prior page, patches in PatchLib often require you to narrow down your target.
 For this, there are three separate annotations:
 
 - ``@ClassMatch``: For filtering down classes
-- ``@MethodMatch`` For filtering down methods
-- ``@FieldMatch`` For filtering down fields (class variables)
+- ``@MethodMatch``: For filtering down methods
+- ``@FieldMatch``: For filtering down fields (class variables)
 
 All matchers share three properties:
 
-- They can match multiple things at a time, the ``@ClassMatch`` in your ``@Patch`` may target multiple real classes, making your patch to apply to all of the matching classes.
+- They can match multiple things at a time. The ``@ClassMatch`` in your ``@Patch`` may target multiple real classes, making your patch apply to all of the matching classes.
 - By default, they match everything. An empty ``@MethodMatch`` would make your patch handler target every single method in your target. 
-- Additional filters ``AND`` together. If you have multiple conditions in your matcher, all of them need to be true to be a valid match
+- Additional filters are ``AND``ed together. If you have multiple conditions in your matcher, all of them need to be true for the matcher to be valid.
 
 A common example for a matcher that will target multiple classes is the ``subtype`` argument in a ``@ClassMatch`` annotation.
 
@@ -31,10 +31,10 @@ public class HullmodPatch {// ^ Matches all hullmod classes
 }
 ```
 
-Where as the ``type`` parameter only ever targets one specific class, `subtype` matches with anything that extends the specified class, in our example every single hullmod plugin. 
-Broad patches like those have a lot of potential, but you should be careful as they could easily run in to compatibility issues.
+Whereas the ``type`` parameter only ever targets one specific class, `subtype` matches anything that extends the specified class—in our example, every single hullmod plugin.
+Broad patches like those have a lot of potential, but you should be careful, as they could easily run into compatibility issues.
 
-As explained earlier, you could further filter those broad patches down, for example by limiting it to a specific package. As each condition ``AND``'s together, they all need to be true to match.
+As explained earlier, you could further filter those broad patches down, for example by limiting them to a specific package. As the conditions are ``AND``ed together, they all need to be true to match.
 
 ```java                             
                             // Matches all hullmod classes  // But only hullmod classes in this specific package
@@ -44,7 +44,7 @@ public class HullmodPatch { }
 
 ## Distinguishing two method overloads
 
-In some cases, a simple ``methodName`` condition is not enough for matching a method. This is due to the fact that in java, multiple methods in a class can have the same name, as long as the parameters are different (overloading).
+In some cases, a simple ``methodName`` condition is not enough for matching a method. This is due to the fact that in Java, multiple methods in a class can have the same name, as long as the parameters are different (overloading).
 
 For example, below you can see how ``BaseHullMod`` has two methods called ``isSMod``.
 
@@ -63,7 +63,7 @@ public boolean isSMod(ShipAPI ship) {
 }
 ```
 
-Lets say we want to only patch the overload with the ShipAPI parameter. 
+Let's say we only want to patch the overload with the ShipAPI parameter.
 For this, we can make use of the ``parameters`` condition, which lets you provide a list of parameter types that the method has to exactly match.
 
 ```java
@@ -81,7 +81,7 @@ public class HullmodPatch {
 If you are interested, you can view more details about each individual matching annotation on the sidebar. 
 However, unless you are working with obfuscated code, you do not need most of it. In most cases you can get by with:
 
-- ``type`` / ``typeName`` for matching by for specific classes in ``@ClassMatch``
+- ``type`` / ``typeName`` for matching specific classes in ``@ClassMatch``
 - ``subtype`` / ``subtypeName`` for matching by inheritance in ``@ClassMatch``
 - ``methodName`` for matching by method name in ``@MethodMatch``
 - ``parameterCount`` / ``parameters`` /  ``parameterNames`` for matching by method parameters in ``@MethodMatch``

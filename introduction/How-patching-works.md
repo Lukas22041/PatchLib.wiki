@@ -1,19 +1,19 @@
-This page describes how PatchLib works. You do not need to fully grasp every aspect explained here to make use of the library, 
-it purposefully abstracts most of it away from you. You may skip this page if you want to.
+This page describes how PatchLib works. You do not need to fully grasp every aspect explained here to make use of the library.
+It purposefully abstracts most of it away from you. You may skip this page if you want to.
 
 ### Bytecode
 
-At its core, PatchLib is a Java bytecode modification library. As you should know, java programs do not simply execute the code that you provide in your ``.java`` files. 
-Those have to be first **compiled** in to a more fitting format. This compilation turns your **java code** in to **java bytecode**, which is usually stored in ``.class`` files. 
-This bytecode is essentially just a list of instructions that the Java Virtual machine understands how to execute.
+At its core, PatchLib is a Java bytecode modification library. As you should know, Java programs do not simply execute the code that you provide in your ``.java`` files.
+Those files first have to be **compiled** into a more fitting format. This compilation turns your **Java code** into **Java bytecode**, which is usually stored in ``.class`` files.
+This bytecode is essentially just a list of instructions that the Java Virtual Machine understands how to execute.
 
-Following is a normal block of normal java code:
+The following is a normal block of Java code:
 
 ```java
 CampaignFleetAPI playerFleet = Global.getSector().getPlayerFleet();
 ```
 
-This is then turned in to a list of bytecode instructions that look somewhat like this:
+This is then turned into a list of bytecode instructions that look somewhat like this:
 
 ```
 0: invokestatic    #7           // Global.getSector() : SectorAPI
@@ -21,10 +21,10 @@ This is then turned in to a list of bytecode instructions that look somewhat lik
 8: astore_1                     // store the result in playerFleet
 ```
 
-A semi-distinct feature of Java as a programming language here is that this compilation does not have an optimization step involved. 
-This is a key feature that makes bytecode patching possible, as it keeps the bytecode instructions to be consistent and the same across all platforms.
+A somewhat distinctive feature of Java as a programming language is that this compilation does not involve an optimization step.
+This is a key feature that makes bytecode patching possible, as it keeps the bytecode instructions consistent and the same across all platforms.
 
-> Note that this does not imply that java code never gets optimizations applied, it simply happens later down the chain through the Just-in-Time compiler
+> Note that this does not imply that Java code is never optimized; it simply happens later in the chain through the Just-in-Time compiler.
 
 ```mermaid
 flowchart LR
@@ -37,16 +37,16 @@ flowchart LR
 
 ### Javaagents
 
-Normally, there is no way for a java program to modify its own code like this at runtime. 
-However, java enables registering something called a “java agent”. When the Java Virtual Machine loads a class, it will pass the bytecode through every registered javaagent. 
+Normally, there is no way for a Java program to modify its own code like this at runtime.
+However, Java allows you to register something called a “Java agent.” When the Java Virtual Machine loads a class, it will pass the bytecode through every registered Java agent.
 These agents can then modify this bytecode to add, remove or change parts of the original code.
 
 ### Dispatching
 
-PatchLib uses this capability of bytecode modification to insert dispatchers in to the original code. 
+PatchLib uses this bytecode modification capability to insert dispatchers into the original code.
 Instead of simply inserting the modification, it wraps the original code to make it patchable from multiple patches.
 
-For example we can take this patch:
+For example, we can take this patch:
 
 ```java
 @Patch(target = @ClassMatch(subtype = CampaignClockAPI.class))
@@ -59,7 +59,7 @@ public class TestPatch {
 }
 ```
 
-This is the same campaign clock targeting patch as shown on the wikis home page, simply modifying the return value of ``CampaignClock.getCycle``. This method looks like this in vanillas code:
+This is the same campaign clock targeting patch shown on the wiki's home page, simply modifying the return value of ``CampaignClock.getCycle``. This method looks like this in vanilla's code:
 
 ```java
 public int getCycle() {
@@ -67,7 +67,7 @@ public int getCycle() {
 }
 ```
 
-Now we can look at what PatchLib turns this method in to:
+Now we can look at what PatchLib turns this method into:
 
 ```java
 public int getCycle() {
@@ -83,8 +83,7 @@ public int getCycle() {
 
 > Note that this is a decompiled .java representation of the bytecode, not the actual modified bytecode.
  
-As can be seen, the method becomes a bit more complex, all it does here though is simply wrap the original ``this.cal.get(1)`` instruction and dispatching patch handlers before and after this call.
-The patches dispatched from the before dispatcher can then modify the method args (if it has some) or modify the return value in the after dispatcher. 
+As can be seen, the method becomes a bit more complex. All it does here, though, is wrap the original ``this.cal.get(1)`` instruction and dispatch patch handlers before and after this call.
+The patches dispatched from the before dispatcher can then modify the method args (if it has any) or modify the return value in the after dispatcher.
 
 In this specific example, the after dispatcher would call our ``afterGetCycle`` patch handler, and that handler will replace the return value.
-
