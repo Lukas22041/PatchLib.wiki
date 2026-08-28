@@ -8,9 +8,9 @@
     - [[ClassMatch]] 
     - [[MethodMatch]]
     - [[FieldMatch]]
-  - [[Limitations]]
   - [[Reflection]]
   - [[Non-declared methods]]
+  - [[Limitations]]
 - Patch Types
   - [[Hooks]]
     - [[Before Hook]]
@@ -21,8 +21,10 @@
     - [[Redirect Constructor Call]]
     - [[Redirect Field Read]]
     - [[Redirect Field Write]]
+- Example Patches
+  - [[Placeholder]]
 - [[Working with obfuscated code]]
 - [[Class Scanning]]
 - [[Patching with Kotlin]]
-- [[Internal Documentation]]
-  - [[How PatchLib works]]
+- Internal Documentation
+  - [[PatchLib Internals]]

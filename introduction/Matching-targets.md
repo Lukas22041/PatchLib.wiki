@@ -79,9 +79,10 @@ public class HullmodPatch {
 ## Next Up
 
 If you are interested, you can view more details about each individual matching annotation on the sidebar. 
-However, unless you are working with obfuscated code, you do not need most of it. You can get by with:
+However, unless you are working with obfuscated code, you do not need most of it. In most cases you can get by with:
 
-- ``type`` / ``typeName`` for matching by for directly specifiec classes in ``@ClassMatch``
+- ``type`` / ``typeName`` for matching by for specific classes in ``@ClassMatch``
 - ``subtype`` / ``subtypeName`` for matching by inheritance in ``@ClassMatch``
 - ``methodName`` for matching by method name in ``@MethodMatch``
 - ``parameterCount`` / ``parameters`` /  ``parameterNames`` for matching by method parameters in ``@MethodMatch``
+
