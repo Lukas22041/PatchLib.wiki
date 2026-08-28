@@ -35,7 +35,7 @@ public class BaseHullMod implements HullModEffect {
 }
 ```
 
-If you remember the [[How-patching-works]] page, this might confuse you. After all, 
+If you remember the [[How patching works]] page, this might confuse you. After all, 
 PatchLib inserts your code in to your target method, right? Shouldn't this make your code count as part of the class?
 
 But not quite, for two reasons 
