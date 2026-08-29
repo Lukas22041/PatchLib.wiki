@@ -10,6 +10,8 @@
     - [[FieldMatch]]
   - [[Reflection]]
   - [[Non-declared methods]]
+  - [[Transient data]]
+  - [[Handling super calls]]
   - [[Limitations]]
 - Patch Types
   - [[Hooks]]

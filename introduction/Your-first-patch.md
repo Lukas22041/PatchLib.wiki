@@ -8,7 +8,7 @@ Kotlin has some minor differences that you need to be aware of when using it. Yo
 
 ## Getting Started
 
-PatchLib uses an annotation-based API. An annotation in Java is just a piece of metadata that can be used by other sources and always starts with an @ symbol. The first annotation from PatchLib that you will need to use is the ``@Patch`` annotation.
+PatchLib uses an annotation-based API. An annotation in Java is just a piece of metadata that can be read by other sources and always starts with an @ symbol. The first annotation from PatchLib that you will need to use is the ``@Patch`` annotation.
 
 For the purpose of this guide, let's say we want to create a patch that modifies the ``Automated Ship`` hullmod and adds something to its tooltip. To get started with this, create a new Java class and annotate it with ``@Patch``.
 
