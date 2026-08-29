@@ -12,7 +12,6 @@ public class ShipBPPatch {
     public static void afterCreateTooltip(AfterContext context) {
         TooltipMakerAPI tooltip = (TooltipMakerAPI) context.getArg(0);
 
-        //Retrieve the instance of whatever you are patching
         SpecialItemPlugin self = (SpecialItemPlugin) context.getSelf();
 
         tooltip.addSpacer(10f);
@@ -59,7 +58,6 @@ public class ShipBPPatch {
     public static void afterCreateTooltip(AfterContext context) {
         TooltipMakerAPI tooltip = (TooltipMakerAPI) context.getArg(0);
 
-        //Retrieve the instance of whatever you are patching
         SpecialItemPlugin self = (SpecialItemPlugin) context.getSelf();
 
         //Only run for the "highest level" call of the method.
