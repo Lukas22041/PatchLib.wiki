@@ -10,8 +10,8 @@
     - [[FieldMatch]]
   - [[Reflection]]
   - [[Non-declared methods]]
-  - [[Transient data]]
   - [[Handling super calls]]
+  - [[Transient data]]
   - [[Limitations]]
 - Patch Types
   - [[Hooks]]
@@ -26,7 +26,8 @@
 - Example Patches
   - [[Placeholder]]
 - [[Working with obfuscated code]]
-- [[Class Scanning]]
+- Other utilities
+  - [[Class Scanning]]
 - [[Patching with Kotlin]]
 - Internal Documentation
   - [[PatchLib Internals]]
