@@ -30,4 +30,4 @@ public class TempShellPatch {
 ## Use case
 
 There are many other options you can use, like managing your own global data class, or using utilities like ``ship.getCustomData()`` where they exist, 
-the getData map is available for cases where those arent easily manageable.
+the getData map is available for cases where those arent easily accessible.

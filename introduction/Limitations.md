@@ -24,6 +24,10 @@ For example, you cannot patch PatchLib's own classes, and you can't patch core J
 - com.intellij.
 - org.jetbrains.capture.
 
+An additional case is everything in ``com.fs.starfarer.loading.scripts.``. This is the package that contains the games mod classloader, which is also what enforces the IO and Reflection block.
+
+The reflection block can be worked around in other ways, but PatchLib blocks patching it since a patch could disable it globally, which would likely go against the game developers intentions.
+
 ## Activation Time
 
 PatchLib can only apply its patches during onApplicationLoad in its own PatchLibModPlugin.
