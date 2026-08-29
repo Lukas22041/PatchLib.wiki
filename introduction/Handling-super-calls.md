@@ -1,8 +1,8 @@
 
-When doing broad ``subtype`` matched patches you may eventually run in to an issue related to ``super`` calls. 
-To visualize this issue, lets start with a patch that modifies the tooltip of all ``BaseSpecialItemPlugin`` classes. 
+When doing broad ``subtype``-matched patches, you may eventually run into an issue related to ``super`` calls.
+To visualize this issue, let's start with a patch that modifies the tooltip of all ``BaseSpecialItemPlugin`` classes.
 
-The ``createTooltip`` method exists to create the tooltip of a special item when hovered over, so lets make a patch for it.
+The ``createTooltip`` method exists to create the tooltip of a special item when hovered over, so let's make a patch for it.
 
 ```java
 @Patch(target = @ClassMatch(subtype = BaseSpecialItemPlugin.class))
@@ -21,7 +21,7 @@ public class ShipBPPatch {
 }
 ```
 
-However, if we then inspect the result of our patch in-game, we get a bizarre result. For some reason, the tooltip was added three times, instead of just once, and each in a different location.
+However, if we then inspect the result of our patch in-game, we get a bizarre result. For some reason, the tooltip was added three times instead of just once, each time in a different location.
 
 ![Screenshot](https://raw.githubusercontent.com/wiki/Lukas22041/PatchLib/images/MostDerivedExample1.png)
 
@@ -46,9 +46,9 @@ public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, CargoTransf
 
 What jumps out is that the method is calling ``super.createTooltip(tooltip, expanded, transferHandler, stackSource);`` at the start. 
 
-This is relevant, because when doing a ``subtype`` targeting patch, you patch the **inheritor** and the **original** method. This means that the ``super`` call will also call the patched inherited method.
+This is relevant because when doing a ``subtype`` targeting patch, you patch the **inheritor** and the **original** method. This means that the ``super`` call will also call the patched inherited method.
 
-To solve this issue, you have to make use of the ``isMostDerivedCall()`` method that is available from the context. It returns true only when the executed method is the highest level override available on its instances type.  
+To solve this issue, you have to make use of the ``isMostDerivedCall()`` method that is available from the context. It returns true only when the executed method is the highest-level override available on its instance's type.
 
 ```java
 @Patch(target = @ClassMatch(subtype = BaseSpecialItemPlugin.class))
@@ -90,10 +90,10 @@ public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, CargoTransf
 }
 ```
 
-The first ``createTooltip`` method is the one that we wanted to patch, and where ``isMostDerivedCall`` will return false in, since we are overriding it a layer above. 
-The same is not the case for the second declaration of the method, which is not overridden in ``ShipBlueprintItemPlugin``. As such, ``isMostDerived`` call will actually return true.
+The first ``createTooltip`` method is the one that we wanted to patch. ``isMostDerivedCall`` will return false here, since we are overriding it a layer above.
+This is not the case for the second declaration of the method, which is not overridden in ``ShipBlueprintItemPlugin``. As such, ``isMostDerivedCall`` will actually return true.
 
-The fix for this issue is simple, we just need to narrow it further down to just one of the two methods. For our case, we only want to patch the first one, so the quickest fix is adding the parameterCount condition to our ``@MethodMatch``.
+The fix for this issue is simple: we just need to narrow it down to one of the two methods. For our case, we only want to patch the first one, so the quickest fix is to add the parameterCount condition to our ``@MethodMatch``.
 
 ```java
 @Patch(target = @ClassMatch(subtype = BaseSpecialItemPlugin.class))

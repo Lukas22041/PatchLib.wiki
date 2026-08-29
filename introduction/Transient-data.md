@@ -1,6 +1,6 @@
 
-Sometimes you need to per-instance transient data. For that you can make use of ``context.getData``, this provides you with a ``PatchData`` object.
-This is essentially a HashMap that PatchLib ensures is garbage collected when the instance it is associated to no longer exists.
+Sometimes you need to store per-instance transient data. For that, you can make use of ``context.getData``. This provides you with a ``PatchData`` object.
+This is essentially a HashMap that PatchLib ensures is garbage collected when the instance it is associated with no longer exists.
 
 ```java
 @Patch(target = @ClassMatch(subtype = TemporalShellStats.class))
@@ -29,5 +29,5 @@ public class TempShellPatch {
 
 ## Use case
 
-There are many other options you can use, like managing your own global data class, or using utilities like ``ship.getCustomData()`` where they exist, 
-the getData map is available for cases where those arent easily accessible.
+There are many other options you can use, like managing your own global data class or using utilities like ``ship.getCustomData()`` where they exist.
+The getData map is available for cases where those aren't easily accessible.

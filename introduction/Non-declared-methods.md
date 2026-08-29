@@ -1,6 +1,6 @@
 PatchLib can only patch declared methods on a target class. What this means concretely will be discussed on this page.
 
-To get an example to look at going, lets say we want to once again expand the tooltip of another hullmod. Lets go with the ``Nav Relay`` hullmod this time.
+To get an example going, let's say we want to once again expand the tooltip of another hullmod. Let's go with the ``Nav Relay`` hullmod this time.
 For this, you would likely write up a patch like this:
 
 ```java
@@ -51,13 +51,13 @@ public class NavRelay extends BaseHullMod {
 ```
 
 Looking at it, you may notice that it does not implement the ``addPostDescriptionSection`` method.
-Since ``NavRelay`` extends ``BaseHullmod``, it **inherits** the method, it could be called with ``navRelay.addPostDescriptionSection()``, but it does not **declare** the method.
+Since ``NavRelay`` extends ``BaseHullMod``, it **inherits** the method. It could be called with ``navRelay.addPostDescriptionSection()``, but it does not **declare** the method.
 
-This ends up mattering here, because only **declared** methods can be patched. So the method to patch needs to exist within the class. If its an original method, or an ``@Override`` of an inherited method doesn't matter, both would declare it.
+This ends up mattering here because only **declared** methods can be patched. So the method to patch needs to exist within the class. Whether it is an original method or an ``@Override`` of an inherited method doesn't matter; both would declare it.
 
 ## Patching cases like those
 
-You will generally only run in to this issue when you want to patch a method that is inherited, but not implemented, from somewhere else.
+You will generally only run into this issue when you want to patch a method that is inherited from somewhere else but not implemented.
 The only way to get around this issue is to patch the class that the method is inherited from instead.
 
 ```java
@@ -82,16 +82,16 @@ public class NavRelayPatch {
 }
 ```
 
-Like shown above, to achieve this you want to check that the instance of where the code is being run is of the type of what you want to patch.
-We do this by retrieving ``self`` from the context, and doing an instanceof check for the type of the class. Of course, you could also base this check on other factors, like the id of the hullmod spec.
+As shown above, to achieve this, you want to check that the instance on which the code is running is of the type you want to patch.
+We do this by retrieving ``self`` from the context and performing an instanceof check for the type of the class. Of course, you could also base this check on other factors, like the id of the hullmod spec.
 
 ## Downsides
 
-This approach however has a downside. Since our patch targets everything that inherits from ``BaseHullMod``, this code is inserted in to:
+This approach, however, has a downside. Since our patch targets everything that inherits from ``BaseHullMod``, this code is inserted into:
 
 - ``addPostDescriptionSection`` in ``BaseHullMod``
-- The declared ``@Override`` of ``addPostDescriptionSection`` from everything that inherits from ``BaseHullMod``
+- The declared ``@Override`` of ``addPostDescriptionSection`` in everything that inherits from ``BaseHullMod``
 
-Effectively, it means adding additional code to run in to **every** ``addPostDescriptionSection`` method, and forcing part of this code to run in all of them.
-For a simple and rarely called method like this it is fine, but it may prove as a potential performance problem in other cases. You should ensure that any code that you run
-is not to expensive, and gate anything expensive behind the ``if`` statement that only runs for your real targets.
+Effectively, it means adding additional code to **every** ``addPostDescriptionSection`` method and forcing part of this code to run in all of them.
+For a simple and rarely called method like this, it is fine, but it may prove to be a performance problem in other cases. You should ensure that any code that you run
+is not too expensive and gate anything expensive behind the ``if`` statement that only runs for your real targets.
