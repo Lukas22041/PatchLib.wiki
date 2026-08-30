@@ -109,5 +109,39 @@ Object originalReturnValue = context.call();
 context.setResult(originalReturnValue);
 ```
 
+To visualize this model, you can take a look at the following sequence diagram.
 
+```mermaid
+sequenceDiagram
+    participant Host as Hosting method
+    participant Outer as Patch A (order 0)
+    participant Inner as Patch B (order 100)
+    participant Original as Original call
+
+    Host->>+Outer: Intercepted call
+    Outer->>+Inner: context.call()
+    Inner->>+Original: context.call()
+    Original-->>-Inner: Original result
+    Note over Inner: Modify result<br/>context.setResult(...)
+    Inner-->>-Outer: Modified result
+    Note over Outer: Modify result<br/>context.setResult(...)
+    Outer-->>-Host: Final result
+```
+
+Each ``context.call`` goes a layer deeper, eventualy reaching the original call. ``context.call`` will then bring back up the return value from the layer it called. Each layer can then decide if they wanna do something with that returned value, or potentialy even replace it entirely with ``context.setResult``. If a layer does not call ``context.setResult``, it returns ``null``
+
+Next up we can look at an example where ``Patch A`` does not perform ``context.call`` and skips ``Patch B`` and the original call because of it. This can make sense in some cases, you should just be aware that it may conflict with other patches. You may wanna adjust the patches order accordingly.
+
+```mermaid
+sequenceDiagram
+    participant Host as Hosting method
+    participant Outer as Patch A (order 0)
+    participant Inner as Patch B (order 100)
+    participant Original as Original call
+
+    Host->>+Outer: Intercepted call
+    Note over Outer: context.call() is not used<br/>context.setResult(...)
+    Note over Inner,Original: Never called
+    Outer-->>-Host: Patch A result
+```
 
