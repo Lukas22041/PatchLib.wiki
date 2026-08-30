@@ -24,7 +24,7 @@
     - [[Redirect Field Read]]
     - [[Redirect Field Write]]
 - Example Patches
-  - [[Placeholder]]
+  - [[Attaching to the UI]]
 - [[Working with obfuscated code]]
 - Other utilities
   - [[Class Scanning]]
