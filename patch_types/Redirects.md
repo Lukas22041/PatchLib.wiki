@@ -145,3 +145,11 @@ sequenceDiagram
     Outer-->>-Host: Patch A result
 ```
 
+## Context
+
+Every type of redirect has their specific type of context that has to be used on the patch handler:
+
+- ``@RedirectMethodCall`` > ``MethodCallContext``
+- ``@RedirectConstructorCall`` > ``ConstructorCallContext``
+- ``@RedirectFieldWrite`` > ``FieldWriteContext``
+- ``@RedirectFieldRead`` > ``FieldReadContext``

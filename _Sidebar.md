@@ -23,11 +23,11 @@
     - [[Redirect Constructor Call]]
     - [[Redirect Field Read]]
     - [[Redirect Field Write]]
+- [[Working with obfuscated code]]
 - Example Patches
   - [[Attaching to the UI]]
-- [[Working with obfuscated code]]
 - Other utilities
   - [[Class Scanning]]
 - [[Patching with Kotlin]]
-- Internal Documentation
+- Developer Documentation
   - [[PatchLib Internals]]

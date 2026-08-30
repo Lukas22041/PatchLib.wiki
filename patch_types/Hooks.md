@@ -20,6 +20,12 @@ The order can sometimes be important, as a later patch may work with the modifie
 
 ## Context
 
+Each hook has their specific type of context that has to be used on the patch handler:
+
+- ``@Before`` > ``BeforeContext``
+- ``@After`` > ``AfterContext``
+- ``@Except`` > ``ExceptContext``
+
 Every hook context has their own methods, but some are shared and available across all three of them.
 
 - ``Object getSelf()``: Returns the instance of the object that the method is currently run on. 
