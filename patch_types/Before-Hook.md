@@ -4,7 +4,7 @@
 The ``@Before`` hook lets you run code at the start of a method, right before the original code.
 There are 3 general purposes for ``@Before`` patches:
 
-- Calling code right at the beginning of a method
+- Calling your own code right at the beginning of a method
 - Modifying an input argument
 - Skipping the original methods code entirely
 
@@ -21,7 +21,7 @@ This patch retrieves that value, and reduces it by 10x for every non-player flee
 public class BeforeExample {
 
     @Before(target = @MethodMatch(methodName = "advance", parameterCount = 1))
-    public static void redirectReportPlayerDumpedCargo(BeforeContext context) {
+    public static void beforeAdvance(BeforeContext context) {
         CampaignFleetAPI fleet = (CampaignFleetAPI) context.getSelf();
         float amount = (float) context.getArg(0);
 
@@ -38,12 +38,14 @@ Before patches can use ``context.skipOriginal`` to skip the original method bodi
 
 ``@After`` patches will still run on methods that were skipped, and can use ``context.isSkipOriginal()`` to check if a prior patch skipped the original method body.
 
+The example below skips the code in ``doGoSlow``, disabling the slowing behavior from the ``Go Dark`` ability or holding ``S``. In a more realistic example, you could skip the original code so that you can replace it with your own logic instead.
+
 ```java
 @Patch(target = @ClassMatch(subtype = CampaignFleetAPI.class))
 public class BeforeExample {
 
     @Before(target = @MethodMatch(methodName = "doGoSlow"))
-    public static void redirectReportPlayerDumpedCargo(BeforeContext context) {
+    public static void beforeDoGoSlow(BeforeContext context) {
         context.skipOriginal(null);
     }
 
