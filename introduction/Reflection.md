@@ -71,7 +71,7 @@ public class HullmodPatch {
     public static void afterAddPostDescriptionSection(AfterContext context) {
         TooltipMakerAPI tooltip = (TooltipMakerAPI) context.getArg(0);
 
-        Ref<HullModSpecAPI> specRef = context.<HullModSpecAPI>getField("self");
+        Ref<HullModSpecAPI> specRef = context.<HullModSpecAPI>getField("spec");
         HullModSpecAPI spec = specRef.get();
 
         tooltip.addPara("Added tooltip to " + spec.getDisplayName(),
@@ -84,7 +84,7 @@ public class HullmodPatch {
 In many cases, the ``Ref`` is overkill, though. Oftentimes, you only want to retrieve the value and nothing more. You can simply call it like the following in those cases:
 
 ```java
-    HullModSpecAPI spec = (HullModSpecAPI) context.getField("self").get();
+    HullModSpecAPI spec = (HullModSpecAPI) context.getField("spec").get();
 ```
 
 By default, the reflection methods are called on the instance of what you are patching, but sometimes you may want to use reflection on another object.
