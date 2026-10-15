@@ -38,7 +38,7 @@ As explained earlier, you could further filter those broad patches down, for exa
 
 ```java                             
                             // Matches all hullmod classes  // But only hullmod classes in this specific package
-@Patch(target = @ClassMatch(subtype = BaseHullMod.class, targetPackage = "com.fs.starfarer.api.combat"))
+@Patch(target = @ClassMatch(subtype = BaseHullMod.class, packageName = "com.fs.starfarer.api.combat"))
 public class HullmodPatch { }
 ```
 
@@ -64,12 +64,12 @@ public boolean isSMod(ShipAPI ship) {
 ```
 
 Let's say we only want to patch the overload with the ShipAPI parameter.
-For this, we can make use of the ``parameters`` condition, which lets you provide a list of parameter types that the method has to exactly match.
+For this, we can make use of the ``parameterTypes`` condition, which lets you provide a list of parameter types that the method has to exactly match.
 
 ```java
 @Patch(target = @ClassMatch(subtype = BaseHullMod.class))
 public class HullmodPatch {
-    @After(target = @MethodMatch(methodName = "isSMod", parameters = { ShipAPI.class }))
+    @After(target = @MethodMatch(methodName = "isSMod", parameterTypes = { ShipAPI.class }))
     public static void afterIsSMod(AfterContext context) {
         
     }
@@ -84,5 +84,5 @@ However, unless you are working with obfuscated code, you do not need most of it
 - ``type`` / ``typeName`` for matching specific classes in ``@ClassMatch``
 - ``subtype`` / ``subtypeName`` for matching by inheritance in ``@ClassMatch``
 - ``methodName`` for matching by method name in ``@MethodMatch``
-- ``parameterCount`` / ``parameters`` /  ``parameterNames`` for matching by method parameters in ``@MethodMatch``
+- ``parameterCount`` / ``parameterTypes`` /  ``parameterTypeNames`` for matching by method parameters in ``@MethodMatch``
 

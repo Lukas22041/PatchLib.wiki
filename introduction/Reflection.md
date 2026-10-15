@@ -110,7 +110,7 @@ public class HullmodPatch {
 
         FieldQuerySpec query = FieldQuery.create()
                 .fieldName("spec")
-                .fieldType(HullModSpecAPI.class)
+                .type(HullModSpecAPI.class)
                 .build();
         HullModSpecAPI spec = (HullModSpecAPI) context.getField(query).get();
 
@@ -129,7 +129,7 @@ public class HullmodPatch {
 
     private final static FieldQuerySpec query = FieldQuery.create()
             .fieldName("spec")
-            .fieldType(HullModSpecAPI.class)
+            .type(HullModSpecAPI.class)
             .build();
 
     @After(target = @MethodMatch(methodName = "addPostDescriptionSection"))

@@ -64,7 +64,7 @@ This is because there are certain things the obfuscator cannot obfuscate without
 To patch classes like those, you need to make good use of PatchLib’s matchers. They provide tools for identifying a patch target in a variety of ways. The following code block, for example, identifies the admin UI panel by the package that it is in and by the fact that it has a method called ``getAdminData``. It has to do this as the class name itself is obfuscated.
 
 ```java
-@Patch(target = @ClassMatch(targetPackage = "com.fs.starfarer.campaign.command",
+@Patch(target = @ClassMatch(packageName = "com.fs.starfarer.campaign.command",
         methodMatches = { @MethodMatch(methodName = "getAdminData") }
 ))
 class AdminPanelPatch() { }
