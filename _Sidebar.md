@@ -12,8 +12,8 @@
   - [[Non-declared methods]]
   - [[Handling super calls]]
   - [[Transient data]]
-  - [[Limitations]]
   - [[Disabling patches]]
+  - [[Limitations]]
 - Patch Types
   - [[Hooks]]
     - [[Before Hook]]
