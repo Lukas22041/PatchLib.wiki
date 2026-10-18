@@ -13,6 +13,7 @@
   - [[Handling super calls]]
   - [[Transient data]]
   - [[Limitations]]
+  - [[Disabling patches]]
 - Patch Types
   - [[Hooks]]
     - [[Before Hook]]
