@@ -28,3 +28,13 @@ If you lack either, it is recommended that you do not use this library, as it is
 
 On the right side, you can find the navbar with links to all pages. When first getting started,
 you should begin with the **Introduction to PatchLib** section and go through each page one by one.
+
+## PatchLib skill
+
+If you make use of LLMs, either to explain the library to you, or to write the patches on its own, it is recommended to download the skill below.
+A "skill" is just a zip that contains documentation and instructions for LLMs, you can google how to install skills for what provider you are using.
+
+It contains both guidance on how to use the library, but also many steps describing how to keep things compatible.
+If you make heavy use of LLMs, you should use something like it to prevent your mod from becoming a compatibility nightmare for other mods.
+
+[PatchLib Skill Download](https://raw.githubusercontent.com/wiki/Lukas22041/PatchLib/patchlib.skill)
