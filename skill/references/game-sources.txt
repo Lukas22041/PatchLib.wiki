@@ -1,0 +1,114 @@
+# Game sources: finding, decompiling and reading Starsector's code
+
+A patch targets a class and a method by exact shape. There is no way to get that shape right without reading the
+real class, so this file is about getting at the real classes. Read it fully before opening any jar, unless you
+already have a verified Starsector reference with the actual sources; then use that instead. What the code looks
+like once you have it, and how to target it, is in `obfuscated-code.md`.
+
+## 1. Where the files are
+
+Ask the user for the Starsector install folder. **Never search their disk for it**, and do not guess from
+common install locations. Typical layouts, to be confirmed with the user:
+
+| OS | Game jars and log | Bundled Java | Mods |
+|---|---|---|---|
+| Windows | `<install>/starsector-core/` | `<install>/jre/bin/java.exe` | `<install>/mods/` |
+| Linux | `<install>/` (jars sit in the root) | `<install>/jre_linux/bin/java` | `<install>/mods/` |
+| macOS | `Starsector.app/Contents/Resources/Java/` | the app's bundled runtime | `.../Resources/Java/mods/` |
+
+The files that matter, in the game-jars folder:
+
+- **`starfarer.api.zip`**: the official API as readable Java source. Not only interfaces: a large part of it
+  (`com/fs/starfarer/api/impl/`) is the game's own implementation of missions, industries, hullmods, skills, rule
+  commands, intel, fleet logic and more, in plain Java. Read here first; what you are looking for is often here, and
+  if it is, its names are stable. Unzip it to a scratch folder (its names are all filesystem-safe) and grep.
+- **`starfarer_obf.jar`**: the engine: rendering, UI internals, campaign and combat engines, loading, spec stores,
+  and the implementations of API interfaces that are not in the zip. Obfuscated. Needs decompiling (§2).
+- **`fs.common_obf.jar`**: the framework underneath (`com.fs.state`, `com.fs.graphics`, `com.fs.util` with the
+  `DoNotObfuscate` marker). Mostly readable names. Decompile the same way.
+- **`starsector.log`**: the game log, next to the jars (`starsector-core` on Windows). PatchLib's lines carry the
+  `[PatchLib]` prefix.
+- **Other mods**: `<mods>/<Mod>/jars/*.jar`, often with a `src/` folder beside them. Prefer the sources when they are
+  there; decompile the jar otherwise. PatchLib's own `jars/PatchLibAPI.jar` carries its sources.
+
+If the user cannot give you access (a remote session, a sandbox without their files), say plainly: without the real
+classes you can only guess at names and parameter counts, and a patch built on a guess fails silently or crashes.
+Offer the alternatives: they give the path; they upload the API zip and the decompiled class; or they point you at
+another Starsector reference they have. Do not write the patch from memory in the meantime.
+
+## 2. Decompiling with Vineflower
+
+`scripts/vineflower-1.11.2.jar` is a Java decompiler (`.class` back to readable `.java`). Use it, and only it:
+**never `javap`, `strings` or hex dumps** on any jar. Disassembly costs several times the context,
+garbles obfuscated identifiers and invites misread bytecode.
+
+`scripts/decompile.py` wraps it and writes a folder of `.java` files you then search and read with your normal
+tools (grep, find, an editor, an agent's file tools). Needs Python 3 and a `java` executable (any Java 11+; the
+game's bundled Java works, pass it with `--java` when `java` is not on PATH). With `<skill>` the folder containing
+`SKILL.md`:
+
+```
+# the whole game jar (well under a minute on a typical machine; do it once, then reuse)
+python "<skill>/scripts/decompile.py" "<jars>/starfarer_obf.jar" "<cache>/obf"
+
+# one class or one package of some jar (prefix match on the internal name; inner classes included)
+python "<skill>/scripts/decompile.py" "<mods>/SomeMod/jars/SomeMod.jar" "<cache>/somemod" --only com/example/Foo
+
+# classes that extend or implement a type (plain grep misses declarations the decompiler wraps across lines)
+python "<skill>/scripts/decompile.py" impls "<cache>/obf" IntelUIAPI
+```
+
+The output mirrors the package path: `com.fs.starfarer.campaign.CampaignState` is
+`<cache>/obf/com/fs/starfarer/campaign/CampaignState.java`. From there it is ordinary grepping: `grep -rn
+"\.applyDamage(" <cache>/obf` for callers, `grep -rln "DoNotObfuscate" <cache>/obf` for the classes that implement
+it, and so on.
+
+- **Decompile the whole game jar once into a cache folder and reuse it.** It costs a short wait up front and pays
+  back immediately: with the whole jar on disk you find every caller and every implementation instead of the one
+  you guessed, which is where missed cases come from. Ask the user where that cache may live; suggest a folder
+  outside the mod project (so it is not packaged with the mod) or a git-ignored folder inside it. The script
+  reuses a whole-jar output while the input jar is unchanged; a `--only` run always runs and is never mistaken
+  for a whole-jar result, so give the two different output folders. Redo the whole jar after a game update.
+- For a mod jar or PatchLib's jars use `--only` for the class you need, or decompile the whole jar when it is small.
+- Decompiled output reflects that exact build. Vineflower may duplicate field initialisers into constructors; harmless.
+
+## 3. Windows path pitfalls
+
+These break when game code is written to disk on Windows; the script works around them:
+
+- **Path length.** Windows limits full paths to 260 characters unless long-path support is enabled. Obfuscated
+  class names can be 250+ characters on their own, and skills and scratch folders already sit under deep temp paths.
+  A blind unzip of a decompiled jar therefore fails part-way or truncates names.
+- **Reserved names.** `con`, `nul`, `aux`, `prn`, `com1`..`com9`, `lpt1`..`lpt9` cannot be file names, with any extension.
+- **Case collisions.** The game has classes that differ only by case (`D` and `d` in the same package). On a
+  case-insensitive filesystem one silently overwrites the other.
+- **Unicode look-alike names** (`Ò00000`, `Ó00000`) are legal file names but easy to confuse; they are also three
+  different fields, not one.
+
+The script handles the first three: entries with over-long, reserved or case-colliding names (and over-budget
+paths) are written as `_c<N>.java` / `_p<N>/` and listed in `<out>/_renames.csv` (original, on-disk, reason).
+File *contents* keep the real names, so grepping content is unaffected; only a lookup by file name needs the csv,
+so when a class seems missing, grep for `class Name` in the folder or look it up in the csv before concluding
+anything. Look-alike names are not renamed; just never assume two of them are the same thing. This is also why
+Vineflower is never pointed at a folder directly: it dies on these names.
+
+## 4. Lookup recipes
+
+- **Which class implements an API interface:** `decompile.py impls <cache>/obf IntelUIAPI`. Use `impls`, not a
+  grep for `implements .*Name`: the decompiler wraps long interface lists across lines, and a line grep misses
+  those (the ship implementation is one). Also check `starfarer.api.zip` under `api/impl`: the implementation may
+  be readable.
+- **Is the method declared on this class:** open the class file and look for the method. If absent, follow `extends`
+  up until you find the declaring class; that is the class to target (with `subtype` plus a handler-side filter when
+  the goal is only the subclass).
+- **Who calls it:** grep `\.applyDamage\(` over the decompiled folder and over the unzipped API sources. Count the
+  callers before deciding on reach.
+- **Overloads:** list every method of that name in the declaring class; narrow with `parameterCount` or
+  `parameterTypes` when there is more than one.
+- **A stable attach point in a vanilla UI screen:** find the implementation of the screen's API interface, then look
+  for stable-named methods that rebuild, lay out or drive it (`sizeChanged`, `processInputImpl`, `advance`,
+  `render`, `create...`, `recreate...`). Confirm which class declares each.
+- **A class that seems missing:** grep by content (`class CampaignFleet\b` over the folder), not by file name, and
+  check `_renames.csv`; grep case-sensitively, `O0Oo` and `o0Oo` are different classes.
+- **Another mod's patch targets:** read that mod's patch classes (sources or decompiled) before patching the same
+  site, to choose a compatible `order` and to avoid redoing what it does.

@@ -1,0 +1,239 @@
+# Guidelines: when to patch, how to brief, how to stay compatible
+
+Read all of this before planning a patch. It is the part of the skill that keeps patches from turning the user's
+mod list into a compatibility problem, and it covers what the user has no way to check for you.
+
+## 1. Choosing the route
+
+For a behaviour change, walk the rungs in order and stop at the first rung whose own test passes. When a patch was
+on the table (the user asked for one, or you floated one), tell the user where you stopped and why, a sentence per
+rejected rung. When nobody mentioned patching and the answer is an ordinary API call, just build it; a route report
+nobody asked for is noise.
+
+**Rung 1: official API.** Listeners and plugins the game already offers (campaign and combat listeners, every-frame
+scripts, hullmod / ship system / weapon / AI plugins, intel, interaction dialogs, rules.csv commands, the stat
+system with its dynamic stats, settings and config files). Test: can the goal be reached so that vanilla and
+another mod doing the same thing both keep working? Then this rung wins. Check the API sources before concluding a
+hook is missing; the game has more listeners than most people remember, and "I don't recall one" is not evidence.
+
+**Rung 2: data-level override, when it is the smaller change.** Replacing a plugin class through a CSV row,
+overriding a JSON file, adding a settings value. Simple and stable for values and files. For plugin classes it is
+not automatically the gentler option: an override replaces the *whole* plugin, only one mod can do that, and the copy
+freezes vanilla logic at the version you copied, while a patch can hook one method with a tiny change and coexist
+with other mods' patches on the same class. Test: the change is a value, a file, or a plugin you genuinely want to
+own entirely. If it is one method's behaviour on a class other mods may also care about, a narrow patch is the
+more compatible choice; present both when both are defensible.
+
+**Rung 3: a PatchLib patch.** The behaviour lives in code with no hook; a hook exists but fires at the wrong moment
+or without the data you need; a hardcoded value has to become variable; a listener the game lacks has to be
+invented; several mods need to coexist on the same behaviour. A patch reaches the exact spot, and many patches can
+share a spot.
+
+**Rung 4: reflection on live objects.** It is less a lower rung than a different tool. PatchLib's matchers are fixed at
+compile time (a class, a method, a call site), so they cannot express "the child panel that holds a sprite" or
+"whatever object this callback hands me". Reflection can, at the price of brittleness and probing at run time.
+Use it on its own when there is nothing to hook, or when the user has said the mod must not depend on PatchLib;
+do not ask whether it may, adding the dependency is routine (§3). Combine it
+with a patch when a hook gets you to the right moment and the right owner and a little reflection finds the exact
+object from there; that combination is often the cleanest answer, for UI especially. Crawling a live tree every
+frame to find something a hook would hand you directly is the case to avoid.
+
+Judgement rules:
+
+- A small API call that does the whole job beats any patch, even an elegant one.
+- An API that does most of the job plus a tiny patch for the rest beats a big patch that redoes the job.
+- A hook that lands at the right moment plus minimal reflection beats a reflection crawl; a crawl beats nothing.
+- When two routes both have merit and real costs, present both briefly and let the user pick.
+- The user asking for "a patch" does not settle the route. If an API route exists, say so first; they may not know.
+
+Signals that a patch is the wrong tool, or at least a risky one: an API method or listener already does it; a
+settings or data file controls it; the target method runs thousands of times per frame and the handler would do
+real work; the change would work by altering something global (a utility method, a shared default) that many
+systems pass through, so the side effects reach far beyond the goal. Global is not always wrong, but it has to be
+a deliberate choice stated in the brief.
+
+Signals that a patch is the right tool: a literal number in a method body; a missing listener; an API exists but
+you need to act at a specific moment inside a method it does not expose (between two calls, before a value is
+consumed, after a sub-step); a vanilla screen with no attach point; behaviour inside an obfuscated class that no
+plugin override reaches; several mods needing to coexist on the same behaviour.
+
+## 2. Think about reach before you write
+
+Before the brief, answer these for yourself from the sources, not from assumption:
+
+- **Who calls this method?** All callers, not just the path the user has in mind. The same method can serve the
+  campaign, combat, the simulator, the refit screen and the title screen.
+- **What does a `subtype` match include?** Every subclass, including classes other mods ship. A `subtype` on a public
+  API interface reaches the whole ecosystem.
+- **Who consumes the return value?** Replacing it changes every consumer.
+- **What does skipping the body remove?** Everything the original did, including side effects and anything a future
+  game version adds to it.
+- **Is the target declared on the class you target?** PatchLib only patches declared methods; an inherited method
+  needs the declaring class as target and a filter in the handler.
+- **How hot is it?** Only matters when the handler itself does real work; see §4.4.
+
+## 3. The brief
+
+Before any patch code, the user gets a brief, and they see it before they see code: when a decision is needed it
+goes out alone and you wait; otherwise it opens the message that carries the code. There is no fixed form for it.
+Structure the message well, the way you would explain a plan to another developer on the project, and keep it as
+long as it needs to be and no longer: a one-method patch is a few lines, a feature touching several methods gets
+a part per patch. Name the library things by their names (`@After`, `subtype`, redirect, `order`); they are what
+the user will see in the code anyway.
+
+The brief carries a handful of facts; they are not sections, and most of them are a clause, not a paragraph:
+what gets patched (class, method, patch type) and what the handler does there; why that route, when a patch was
+on the table or the user named a patch type; what else the change affects (other callers of the method, every
+class a `subtype` match includes, anything that uses a replaced return value); what it means for other mods and for game updates (what you
+leave intact, which target names are inferred, §4.3); and how they can see it working (where to look, the
+`Discovered patch` / `Installed a ... patch site` log lines, TogglePatch if they have Console Commands). Say the
+ones that are interesting for this patch and compress the rest: "additive after hook, nothing replaced, API
+names throughout" covers compatibility and update resilience in one line when that is the whole story, and reach
+that is obvious from the target needs no list of callers. A brief that reads like a checklist was written to
+the checklist, not to the reader.
+
+The ask is the part people miss, so it never hides in a paragraph. It is the last thing in the message, visibly
+set apart (its own heading, or a bold lead such as "Your call"), with the options, what each costs, and your
+recommendation stated as a pick with its reason ("I'd take X, because Y"), and nothing after it. A bare yes/no
+question is not an ask with a recommendation. Without an ask, the brief simply runs into the code.
+
+A **real trade-off**, the thing that turns "proceed" into "ask", is any of: a compatibility cost for other mods
+(skipping a body, unconditional replacement, a `subtype` match on a public API interface that other mods' classes
+fall under when the handler replaces, skips or changes their behaviour beyond what the goal names; an additive
+hook whose goal is "every X" is reach for the brief, not an ask, §4.2); patching another mod's code (always an ask, §4.2); two routes with comparable merit and different
+costs; a handler that would do real work on a hot path; a global change as described in §1; or anything you had
+to guess. If none applies, proceed. Adding the PatchLib dependency to a mod that lacks it is not a trade-off:
+mention it once, in the setup, and do it. It is never the subject of an ask and never a listed cost of the patch
+route; it counts against a route only when the user has said the mod must not take it.
+
+## 4. Compatibility rules
+
+There are three kinds of compatibility. All are best-effort, and each goes into the brief when it costs something.
+
+### 4.1 With other mods' patches on the same site
+
+- Match as narrowly as the goal allows. `type` for one class, `subtype` when the goal is genuinely "every X".
+- `type` versus `subtype` is also a compatibility decision, not only a breadth one. A `type` match hits exactly that
+  class; if another mod replaces that vanilla plugin with its own subclass (large mods do this for things like
+  core lifecycle plugins and fleet interaction dialogs), the replacement still inherits the method but a `type`
+  patch on the vanilla class no longer runs for it. For a target that mods commonly replace, prefer `subtype` and
+  filter inside the handler if needed; say in the brief which you chose and why. `subtype` only helps when the
+  replacement inherits the method rather than overriding it without a super call, so read the replacement if you
+  know of one.
+- Prefer hooks that *add* to hooks that *replace*, and both to skipping the body. Skip only when the whole logic
+  must go, and say so in the brief.
+- After hooks: read the current return value and replace it conditionally. Treat it as possibly already changed by
+  another mod's patch; do not assume it is vanilla's value.
+- Before hooks: if you run after another mod's before hook, it may have skipped the body; check `isSkipOriginal()`
+  when it matters. Prefer modifying an argument object over replacing the argument when both work.
+- Redirects: call the next layer (`call()`, `read()`, `write()`) unless the whole point is to suppress the operation.
+  Always set a result on value-returning sites. Another mod's layer may sit above or below yours.
+- `order`: leave it at 0 unless you have a reason, then write the reason in a comment. So that mods converge on the
+  same scale, use these anchors: `-100` for "must run before ordinary patches" (hooks) or "must be an outer layer"
+  (redirects), `100` for "must run after ordinary patches" or "must be an inner layer, close to the original", and
+  reserve anything beyond `±1000` for "must be first/last no matter what", which almost nothing needs. Do not fight
+  for "last": a patch that reads the current value and acts conditionally rarely needs an order at all.
+- Shared stores (`getData()`, `setLocal`) are shared with every mod: prefix keys with your mod id.
+
+### 4.2 Inside your own mod, and on other mods' code
+
+- One concern per patch class; no two handlers of yours on the same site doing overlapping things.
+- `subtype` targets plus one-shot logic need `isMostDerivedCall()` (super calls re-enter your handler).
+- Overloads: narrow with `parameterCount` or `parameterTypes`, or you patch both.
+- Patching another mod's code is always an ask, never a default. It couples the user's mod to that mod's version
+  and internals, and the other author will not know. This is about targeting a mod's own classes or behaviour.
+  A `subtype` match on a game API type that happens to weave other mods' subclasses is reach, not a patch on
+  that mod; it belongs in the brief as reach, and needs no ask of its own. Before proposing it, check how that mod exposes things (public
+  API, settings, listeners) and whether a hook added to that mod is the better path. When the user is that mod's
+  author (its `mod_info.json` names them, or they say so), the hook in their mod is the first route and the patch
+  is the alternative. Do not write the patch on the other mod before the user says yes; if a patch is still the
+  answer, the brief says what breaks when that mod updates, and the user decides.
+
+### 4.3 Across game versions
+
+- Target by stable names (API interface names, API method names, `DoNotObfuscate` classes) plus arity. Never make
+  the patch *depend* on an obfuscated class, method, field or type name: not in a matcher, not in a cast, not in
+  an import (`references/obfuscated-code.md` defines what counts).
+- Do record what you saw. A comment next to the matcher such as `// 0.98a-RC8 Windows: this is
+  com.fs.starfarer.ui.newui.o0Oo, method o00000(float)` is useful, as long as it says which build it was seen on
+  and that the name will change. After a game update, that note tells whoever repairs the patch which package to
+  look in and what shape to look for.
+- Capability-check before calling a reflected member (`hasMethod`, `hasField`), and fail soft: log and return,
+  never throw out of a handler.
+- Cast reflected results to API interfaces, never to obfuscated types.
+- In the brief, separate "stable" from "inferred" targets as `obfuscated-code.md` §1 defines them (API package and
+  API-mandated members are stable; every other readable name and every shape match is inferred). Inferred targets
+  are the first thing to re-check after a game update; say so.
+
+### 4.4 Performance
+
+Mostly a non-issue. A patch site adds a context object and some boxing per call, and installing patches adds a
+little load time in proportion to how many classes they touch; in practice even very broad patching has stayed
+well within playable frame rates. What does hurt is a handler that itself does real work (allocation, lookups,
+iteration) inside a method that runs per entity per frame. Keep such handlers trivial and gate anything expensive
+behind the cheapest possible check. Two shapes to know about: a `@ClassMatch` without `type` or `subtype` is
+evaluated against every class the game loads, so add one whenever you can; and very broad patches on mod classes
+might stutter at load because mod classes are not preloaded, though that is an expectation from the design, not
+something observed and measured yet.
+
+## 5. Breaking compatibility on purpose
+
+Sometimes the right patch is a broad or destructive one: a total conversion that replaces a vanilla system, a
+behaviour the user explicitly wants gone, a feature with no narrower route. That is allowed. What is not allowed is
+doing it without the user knowing. For such a patch the brief says what vanilla logic stops running, which kinds of
+mods will notice (those relying on that logic, those patching the same spot), and what mitigations exist
+(narrowing the match, a config toggle that calls `PatchLib.disablePatch`, a specific `order`, documenting it in the
+mod's description). Then the user decides.
+
+## 6. Talking to the user
+
+The user is a developer and will field the bug reports; they need to understand what their mod does. Two
+assumptions to avoid, in both directions: that someone using a
+bytecode patching library must be fluent in bytecode patching (the library exists to make it approachable), and
+that they know nothing (they chose it and can read code). Judge from the conversation where this user actually stands.
+
+- Name library concepts naturally and explain them where the explanation carries weight: why a method inherited
+  from a base class cannot be targeted on the subclass, why a `subtype` hook fires twice through a super call, why
+  obfuscated names are off limits, what a redirect layer is. Say it once, when it comes up, in a sentence or two.
+  If they ask again later, explain again; nobody remembers a one-line aside from twenty messages ago.
+- Difficult context is sometimes worth a paragraph: how the game's obfuscation makes descriptors unstable, why a
+  skipped body loses future vanilla logic. Give it when it changes what they should decide. Do not hide a real
+  complexity to keep the message short.
+- The brief (§3) before code; after implementing, a two-line recap of what the code does and where. When brief
+  and code go out in one message, the message is the brief, then the code or file list, then the recap. Closing
+  sections ("After game updates", "Files changed") do not repeat facts the brief already gave.
+- Verification is theirs: give them the log lines, the TogglePatch command (needs the Console Commands mod) and
+  where to look.
+- After the work: what to watch after a game update (the inferred targets) and after updates of any mod you
+  patched.
+
+## 7. Reviewing an existing patch
+
+When asked to review or debug patches, check in this order and separate confirmed problems from suspicions:
+
+1. Handler shape: static, exactly one parameter, the exact context type for the annotation, class carries `@Patch`.
+2. Target exists and the method is declared on the targeted class (open the real class).
+3. Matcher breadth: empty `@ClassMatch` or `@MethodMatch`, missing `type`/`subtype`, overload not narrowed.
+4. Dependence on obfuscated names: in `parameterTypes`, `returnType`, `typeName`, casts, imports. A comment that
+   records a name for later repair is fine.
+5. After hooks replacing unconditionally; before hooks skipping without need; redirects that never call down or
+   never set a result.
+6. `subtype` target without `isMostDerivedCall()` where the logic must run once.
+7. Handler code that can throw; reflective calls without capability checks.
+8. Real work in a per-frame handler.
+9. Discovery vs installation: a patch discovered but never installed targets a non-declared method, an ignored
+   package, or a class that never loaded (`library-notes.md` §8).
+
+## 8. Route examples
+
+| Request | Route | Why |
+|---|---|---|
+| "Add a line to every hullmod's tooltip" | patch, `@After`, `subtype` on the base hullmod class | no API hook into other hullmods' tooltips; cheap, additive |
+| "Pin my intel to the top of the list" | API | the intel plugin has a sort-tier accessor |
+| "Change how much a specific vanilla hullmod boosts speed" | narrow patch, or data override | a patch changes one method and coexists with other mods; the override replaces the whole plugin and is exclusive, fine only when owning the plugin is intended |
+| "Player ships take less damage from a weapon type" | API first (damage listeners, stats), patch only for what they don't cover | the combat API exposes most damage modification; a `@Before` on the ship's damage method is the fallback |
+| "React when any fleet finishes a jump" | API listener if one exists, else `@After` on the fleet's jump method | check the campaign listeners first; a hook invents the missing listener |
+| "A search field on the intel screen" | patch, `@After` on the screen's rebuild method, plus minimal reflection for the list widget | no API attach point; the hook lands at the right moment, reflection finds the one child it needs |
+| "Make the AI retreat earlier" | API plugin override or data value if the threshold is exposed; else a redirect on the comparison inside the AI method | a redirect changes one decision without replacing the AI |
+| "Stop a mod's script from crashing on a null" | `@Except` on that method, narrow; ask first | patching another mod is an ask; report to the author too |
+| "Disable the game's reflection block" | refuse | PatchLib blocks that package on purpose |

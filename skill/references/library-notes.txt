@@ -1,0 +1,257 @@
+# PatchLib 0.6.0: behaviour the sources do not state
+
+Signatures live in `api/patchlib/api/` (verbatim 0.6.0 sources). This file covers what the javadoc leaves out:
+discovery, matching rules, hook and redirect semantics, reflection, shared data, scanning, enabling and disabling,
+attach, logging, Kotlin, limits. Read all of it before any patch work. If the user's PatchLib is not 0.6.0 and
+their sources disagree with this file, their sources win and this file is stale: say so.
+
+## 0. Dependency setup
+
+Check first whether the mod already depends on PatchLib. Check all of: `PatchLibAPI.jar` as a compile dependency
+(`build.gradle*`, `.idea/libraries`, `*.iml`, a `libs/` folder), `patchlib.api.*` imports in the sources, and mod
+id `patchlib` under `dependencies` in `mod_info.json`. If none hits, tell the user you are adding it (it becomes a
+hard dependency the mod's players must install, as with any library mod) and set it up:
+
+- Compile against `PatchLibAPI.jar` only, from the PatchLib mod's `jars/` folder. Never `PatchLib.jar` (the mod
+  plugin) or `PatchLibAgent.jar` (the agent). The API jar contains its sources, so IDEs show javadoc.
+- `mod_info.json`: `"dependencies": [{"id": "patchlib", "name": "! PatchLib !"}]`.
+- Mods built on the Galatia Academy Gradle template: add `"PatchLibAPI.jar"` to the `modDependencies` list in
+  `build.gradle.kts`. Mods built on Wisp's IntelliJ template: Project Structure → Libraries → the `starfarer.api`
+  library → `+` → the jar. Other setups: wherever the mod already references the game's API jar.
+- Optional compile-time checks: the API jar registers `patchlib.api.processor.PatchLibProcessor` as an annotation
+  processor (static handler, enclosing `@Patch`, exactly one parameter of the exact context type). In Gradle also
+  add it as `annotationProcessor(files(".../PatchLibAPI.jar"))`.
+
+## 1. Core model
+
+```java
+@Patch(target = @ClassMatch(subtype = CampaignClockAPI.class))
+public class CycleBump {
+    @After(target = @MethodMatch(methodName = "getCycle"))
+    public static void afterGetCycle(AfterContext context) {
+        context.setReturnValue((int) context.getReturnValue() + 1000);
+    }
+}
+```
+
+- **Discovery is automatic and bytecode-only.** Every jar listed under `"jars"` in an enabled mod's `mod_info.json`
+  is scanned for `@Patch` (the annotations have `CLASS` retention). No registration. Loose Janino scripts (`.java`
+  files under the mod's `data/scripts`) can never *contain* patches; they can be *targets* of hooks.
+- **Handler shape:** `public static void`, exactly one parameter of the **exact** context interface for its
+  annotation, conventionally named `context` (not `ctx`), as in PatchLib's own documentation. `HookContext` instead of `BeforeContext` fails with "Could not resolve handler method" in the log and
+  the handler is skipped. Only the first patch annotation on a handler is used; extra ones are ignored.
+- The patch class is loaded (not initialised) at install; its static initialisers run on the first handler call.
+- Handlers run on the mod's own classloader, the one that loaded the patch class. A handler can call anything the
+  mod can: its own classes, its library dependencies, the game API. Only the context object comes from PatchLib's
+  side.
+- Default `@ClassMatch` and `@MethodMatch` match **everything**. An empty `@Patch` matches every class in the game.
+- Patches can target the game's code and other mods' code alike.
+
+## 2. Matching rules
+
+- All set members of a matcher are AND-ed. Type members take a `Class<?>` (when importable) or a `String` binary
+  name (`"int"`, `"int[]"`, `"java.util.List"`, nested `"Outer$Inner"`). If both forms are set, the **Class form
+  wins**; likewise, a non-empty `annotations[]` overrides `annotationNames[]`.
+- `@MethodMatch`: if `parameterTypes` or `parameterTypeNames` is set, **`parameterCount` is ignored**. With no
+  `methodName` and the default `methodType = ANY`, constructors match too.
+- `packageName` and `excludedPackageName` cover classes **directly** in that package unless `packageRecursive` /
+  `excludedPackageRecursive` is true. The game's obfuscated classes sit in deep subpackages, so a plain `"com.fs"`
+  matches almost nothing without recursion. `staticType` filters methods and fields by staticness.
+- **Only declared methods are patched**: non-abstract, non-native, non-bridge, non-synthetic methods the class itself
+  declares. Compiler bridges and `lambda$...` bodies are never targets. A `type = NavRelay.class` target does nothing
+  for a method NavRelay merely inherits from its base class: target the declaring base class (usually with
+  `subtype`) and filter inside the handler on `context.getSelf()` (`instanceof`, an id check) or `getEffectiveClass()`.
+- `owner` on redirects is matched against the class that **declares** the resolved member, not the static type at
+  the call site; prefer `subtype` over `type` there.
+- Annotation selectors (`annotations`, `annotationNames`) check presence only, never values.
+- **Cost:** `type` and `subtype` targets are gated through cheap sets and a subtype index. Any other `@ClassMatch`
+  shape (package-only, `methodMatches`-only, `fieldMatches`-only, annotation-only) is evaluated on **every class
+  load**. Include `type` or `subtype` whenever possible.
+- `@RedirectMethodCall.call` ignores `methodType` (an intercepted call is never a constructor; use
+  `@RedirectConstructorCall`, whose `constructor` member uses only the parameter members). In a constructor host,
+  `new` of the host class itself or its direct superclass is never intercepted.
+
+## 3. Hook semantics (`@Before`, `@After`, `@Except`)
+
+- **Ordering:** ascending `order`, ties broken by the mods' display names (plain string compare, the game's own
+  sorting). Every handler in a chain runs: a later `@Before` must check `isSkipOriginal()` itself, a later
+  `@Except` must check `isSuppressed()`.
+- `@Before`: `setArg` / `getArgRef` / writing into `getArgs()` rewrite arguments for the original and for later
+  hooks; `skipOriginal(value)` skips the body (`null` for void). `getArg(i)` is a read-only view of the value, but
+  the object it returns can still be mutated.
+- `@After` **still runs when a `@Before` skipped the body**; `getReturnValue()` is then the skip value (or a previous
+  `@After`'s replacement).
+- `@After` does **not** run when the method throws, unless an `@Except` suppresses the exception; then it runs on the
+  suppressed return value.
+- `@Except`: `getThrown`, `replaceThrown`, `suppressException(value)`, `isSuppressed`. `@Except`-only sites cost
+  nothing until something is thrown.
+- **Constructors:** `@Before` can rewrite args but cannot skip and has no `self`; `@After` has `self`. `@Except` on a
+  constructor is skipped with a warning.
+- `setLocal` / `getLocal` (HookContext): scratch store for one method call, shared by every hook on that call
+  (other mods' too). Hand values from `@Before` to `@After`; works on static methods.
+- `isMostDerivedCall()` guards the **subtype double-fire**: a `subtype` target weaves an inherited method and its
+  override, so a `super.x()` call runs your handler at each level. Gate one-shot logic on it. Limits: it walks
+  superclasses only (name + descriptor); always true in `@Before` of a constructor; in constructor `@After` true only
+  when the runtime class is the host class; true for a same-named **overload** that is not overridden, so narrow the
+  match with `parameterCount` or `parameterTypes`.
+- **Handler exceptions propagate into the patched method** (logged "Ran in to some issue while executing ..." and
+  rethrown). In the game that usually means a crash to desktop. Wrap risky handler code.
+
+## 4. Redirect semantics
+
+A redirect replaces one operation inside the host method body (a call, a `new`, a field read or write) with your
+handler. When several mods redirect the same site they nest as layers, lowest `order` outermost; each layer calls
+down (`call()`, `read()`, `write()`) or short-circuits by not calling down.
+
+- **Report an outcome:** `setResult(...)` for value-returning calls, constructions and field reads; field writes
+  report by calling `write()` (never calling it drops the write). An unset result is `null`; on a primitive return
+  that is a crash when unboxed. The usual pattern for "do not change anything": `context.setResult(context.call())`.
+- Inherited `Context` methods (`getSelf`, `getArgs`, reflection) refer to the **host** method; host args are read-only
+  in redirects. The site's own args are `getCallArgs` / `getCallArg` / `setCallArg` / `getCallArgRef`; the receiver
+  is `getCallReceiver` (calls) or `getFieldOwner` (fields).
+- `call(Object... args)` uses the given arguments instead of the current call args; `setCallArg` only affects the
+  no-arg `call()`.
+- `@RedirectConstructorCall.setResult` must be an instance of the constructed type or a subtype.
+- Redirects cannot patch hosts compiled below the Java 11 classfile format: Janino loose scripts and old Java 7
+  jars are skipped with a log error. Hooks still work on those (slower path; Janino classes are matched by exact
+  name or live `subtype` check).
+
+## 5. Reflection and per-instance data inside a patch
+
+Starsector blocks `java.lang.reflect` for mod code at class-load time. The context's reflection helpers are not
+blocked, so inside a patch prefer them over a mod-side reflection utility.
+
+```java
+Ref<Float> hp = context.getField("hitpoints");                                           // by stable name
+Ref<Object> spr = context.getField(FieldQuery.create().subtype(SpriteAPI.class).build());  // by shape; note build()
+MethodRef m = context.getMethod(MethodQuery.create().methodName("canReassign").parameterCount(0).build());
+Object r = m.call();
+Object other = context.getMethod("getList", someOtherInstance).call();                   // on another object
+```
+
+- Lookup starts at the **runtime class** of `self` (or of the explicit instance) and walks superclasses only, never
+  interfaces. First declared match wins: a name-only lookup on an overloaded name picks an arbitrary overload; add
+  `parameterCount` or `parameterTypes`.
+- A miss throws `RuntimeException("No method/field matching ...")`. Check with `hasField` / `hasMethod` first when
+  the member is not guaranteed (anything in obfuscated classes). Results and misses are cached per (query, class).
+  Query specs are immutable; build constant queries once into `private static final` fields.
+- `MethodRef.call` wraps any throwable in `RuntimeException("Failed to invoke method handle")`. A `MethodRef`
+  resolved without an instance (static host) leaves the receiver unbound: pass the receiver as the first argument.
+- `MethodQuery.containsParameterType` is multiset-style: repeat it to require a type twice.
+- Per-instance state belongs in `getData()` by default, not in a static map of your own keyed by game objects:
+  the map is a second registry that other patches cannot see and that leaks unless its keys are weak. When a
+  hook only sees the instance as a return value (a static factory method), the usual fix is to hook a method
+  *on* the instance instead and read what you need off `self` with the context's reflection, then cache it in
+  `getData()`. An anonymous class's captured variables are fields on it, found by type with
+  `context.getField(FieldQuery.create().subtype(SomeAPI.class).build())` after a `hasField` check. A static map
+  of your own is still right when the state is not per-instance (a count across instances, a registry built
+  during `onApplicationLoad`), when it must outlive the instance, or when no method on the instance can be
+  hooked; then use weak keys for game objects, say in the brief why `getData()` did not fit, and remember the
+  map is invisible to other mods' patches.
+- `getData()` → `PatchData`: a per-instance transient store shared by **every patch of every mod** that reaches the
+  instance; never saved. Throws `IllegalStateException` on static methods and in constructor `@Before`. Use keys
+  prefixed with your mod id. Use `remove` rather than putting `null`. Use `putWeak` for values that reference their
+  owner (child UI elements stored on their parent panel): a collected weak value reads as absent, so treat `null`
+  as "rebuild", not as an error.
+
+## 6. Class scanning: `PatchLib.scan`
+
+```java
+List<ClassData> hits = PatchLib.scan(
+    ClassQuery.create().subtype(EveryFrameScript.class)
+        .hasAnnotation(AnnotationQuery.create().annotationName("mymod.MyMarker")).build(),
+    true,    // excludeGameClasses
+    false);  // excludeModClasses
+for (ClassData d : hits) { Class<?> c = d.type(); ModSpecAPI src = d.sourceMod(); }
+```
+
+- **Only callable during `onApplicationLoad`**, after PatchLib initialised (its `!` name sorts it first). Earlier:
+  "PatchLib has not initialised yet". After a save loads the data is released and calls throw
+  `IllegalStateException`; the classes returned earlier stay usable.
+- Matched classes are **loaded without initialisation**; classes that fail to load are skipped with a warning.
+- Sees only classes in game and mod jars, never Janino loose scripts or runtime-generated classes.
+- `isFromStarsector` is true only for the game's own jars (`starfarer.api.jar`, `starfarer_obf.jar`,
+  `fs.common_obf.jar`, `fs.sound_obf.jar`); other core-folder jars (lwjgl, janino, ...) have `sourceMod == null`
+  with `isFromStarsector == false`. `excludeGameClasses` drops all core-folder jars.
+- Annotation *values* are not provided; read them with Java reflection on `d.type()` (needs `RUNTIME` retention).
+- Uses: registries of classes carrying your marker annotation, locating an obfuscated class by shape, "which mod
+  ships a subtype of X?".
+
+## 7. Enabling and disabling patches
+
+- `PatchLib.isPatchEnabled(MyPatch.class)`, `enablePatch`, `disablePatch`, `togglePatch`. Patches are enabled by
+  default. A disabled patch stays installed; its dispatcher just skips it, so the small per-call cost remains.
+  Whole patch classes only, not individual handlers.
+- Console command `TogglePatch <fully.qualified.PatchClass>` (needs the Console Commands mod) with autocomplete
+  over loaded patches. Session-only; relaunching re-enables everything.
+- Uses: a config toggle for an optional or compatibility-sensitive patch (call `disablePatch` from the mod plugin
+  after reading the setting), and in-session A/B comparison while the user tests.
+
+## 8. Install, attach, logging, troubleshooting
+
+- PatchLib loads its agent in its own `onApplicationLoad`; the `!` in its name loads it before other mods, so
+  patches are installed before other mods' `onApplicationLoad`. Already-loaded classes are retransformed; calls that
+  ran before install were unpatched. Code that runs before `onApplicationLoad` (the loading process itself) cannot
+  be patched.
+- **Attach modes**, in intended order: (1) self-attach, the normal way, no user action needed; (2) an automatic
+  fallback through the JVM's diagnostic command if self-attach fails (logged "Normal self-attach failed (...)" and
+  "Falling back to loading the agent through the JVMs diagnostic command"); (3) only if both fail, the user adds
+  `-javaagent:<path>/PatchLib/jars/PatchLibAgent.jar` to the game's vmparams. Don't suggest (3) before the log
+  shows (1) and (2) failing ("PatchLib failed to attach to the game").
+- **Java 25+** (mods that upgrade the game's JRE): PatchLib throws "A patched class failed to load on Java N" unless
+  the Fast Rendering mod is also installed, which fixes the cause. Without it, Java 25+ is unsupported.
+- PatchLib runs regression self-tests every launch; a failure throws "PatchLib ran in to an issue during patch
+  testing".
+- Patching happens as each class loads; the game's own jars are preloaded (uninitialised) after install, mod
+  classes are not. Very broad patches on mod classes might therefore stutter when those classes first load; that
+  is an expectation from the design, not something observed and measured yet.
+- **Log lines** (prefix `[PatchLib]` in `starsector.log`). Read first: `Version X | Java <version> (<vendor>) |
+  <OS> | Attach: <self-attach|diagnostic command|-javaagent|failed>`. Then "Discovered patch <handler> in <class>
+  (<Mod>)" at discovery, and "Installed a hook patch site at <class> on method <m>" / "Installed a redirect patch
+  site ..." when the target class loads, which can be late (first time a screen opens, first combat). A patch that
+  is discovered but never installed targets a non-declared method, an ignored package, or a class that never loads.
+- PatchLib appends a note under any logged stack trace that passes through patched classes: "[PatchLib] Some classes
+  in the stack trace above were patched by mods." followed by each such class and the patches installed on it.
+  When the user reports a crash, ask for that block: it says whether a patch was involved, and whose.
+- **Not discovered** checklist: handler not static or not public; wrong or missing context parameter; matcher
+  misconfigured; Kotlin without `@JvmStatic`; mod not recompiled; PatchLib not enabled.
+
+## 9. Kotlin
+
+Same API. Handlers go in an `object` or `companion object` and carry `@JvmStatic`. Nested annotations are written
+without `@`: `@Patch(target = ClassMatch(subtype = BaseHullMod::class))`, `@After(target = MethodMatch(methodName = "x"))`.
+Context type and single-parameter rules are unchanged.
+
+## 10. Limits
+
+- **Ignored packages** (never transformed as hosts): `java.`, `javax.`, `jdk.`, `sun.`, `com.sun.`, `kotlin.`,
+  `kotlinx.`, `patchlib.`, `org.apache.log4j.`, `com.azul.`, `org.graalvm.`, `com.oracle.`, `oracle.`,
+  `org.codehaus.janino.`, `org.codehaus.commons.`, `com.intellij.`, `org.jetbrains.capture.`,
+  `com.genir.renderer.agent.` (Fast Rendering's agent), and `com.fs.starfarer.loading.scripts.` (the game's mod
+  classloader, which enforces the reflection and file I/O block: PatchLib refuses to let a patch disable that
+  globally). This only blocks them as **hosts**: a redirect may still intercept a call *to* `java.util.List.add`
+  inside a game method.
+- Each patch site adds a little per-call overhead (context object, boxing) and each patch adds a little load time
+  proportional to how many classes it targets. Neither has been a practical problem even with very broad patching;
+  what costs is heavy handler code on hot methods (`guidelines.md` §4.4).
+- No patching of the loading process (before `onApplicationLoad`).
+
+## 11. Checklist before handing over a patch
+
+1. PatchLib is a dependency (§0), or you added it and said so. Any patch on another mod's code was approved by
+   the user (`guidelines.md` §4.2).
+2. Narrowest `@ClassMatch` that serves the goal, with `type` or `subtype` whenever the target has a usable class
+   or API interface (shape-only matches are for obfuscated classes that implement no API interface,
+   `obfuscated-code.md` §2); `subtype` where mods commonly replace the target class with a subclass
+   (`guidelines.md` §4.1).
+3. Hook for whole-method behaviour, redirect for one site inside a body. The method is **declared** on the targeted
+   class, checked in real sources.
+4. Match by stable parts (name + arity); no obfuscated names in `parameterTypes`, `returnType`, `typeName`, casts
+   or imports (a build-labelled comment recording one is fine).
+5. Exact context type per annotation; `public static void`; one parameter.
+6. Redirects report an outcome (`setResult` / `write()`), and call down unless suppression is the point.
+7. `subtype` target with one-shot logic → `isMostDerivedCall()`; overloads → narrowed.
+8. After hooks replace conditionally; before hooks don't skip without need.
+9. Handler cannot throw; reflective members are capability-checked.
+10. Every annotation member and context method verified against `api/patchlib/api/`.
+11. Brief given, verification instructions given, reach and compatibility stated.

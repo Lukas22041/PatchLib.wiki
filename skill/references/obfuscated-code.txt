@@ -1,0 +1,136 @@
+# Obfuscated code: what is stable, what is not, and how to target it
+
+Most of the game's engine is obfuscated, and a patch that depends on an obfuscated name breaks on the next game build.
+Read this fully before targeting anything outside the `com.fs.starfarer.api` package or reading decompiled
+engine code, even if you bring your own Starsector sources.
+
+## 1. Reading obfuscated code
+
+Most classes, methods and fields in `starfarer_obf.jar` have meaningless names, and those
+names **change between game versions and between the Windows, Mac and Linux builds**. The same line reads
+`this.ÒÖôo00.float.super()` on one build and `this.ooOo.float.float()` on another. A compiled mod that references
+such a name by its descriptor crashes on every other build with `NoSuchMethodError` or `NoClassDefFoundError`.
+
+What stays readable, and why:
+
+1. **Methods required by an API interface keep their API names.** An obfuscated class implementing `WeaponAPI`
+   still has `stopFiring()`, `isInBurst()` and the rest, with API parameter types. Find implementations with
+   `decompile.py impls "<cache>/obf" WeaponAPI` (`game-sources.md` §4).
+2. **Classes implementing `com.fs.util.DoNotObfuscate`** keep class and member names (used for things that go into
+   saves). But the *types* those members reference may still be obfuscated.
+3. **Main classes in packages like `com.fs.starfarer.campaign`** keep descriptive names (`CampaignEngine`,
+   `CampaignState`); helpers beside them do not.
+4. **Types from outside the game** (`Vector2f`, `List`, API interfaces) cannot be renamed, so a method whose
+   parameters and return type are all such types has a stable *shape* even when its name is not.
+
+Naming patterns that are **unstable**, never to be depended on in mod code (a comment that records one, labelled
+with the build it was seen on, is fine and helps later repairs):
+
+- `o`/`O`/`0` mixtures: `O0OO`, `o0Oo`, `oOOO`, `o00000(float)`, including very long repetitions.
+- Unicode look-alikes: `Ò Ó Ô Õ Ö Ø ô ö ø ı`.
+- Java keywords and compounds used as names: classes `if`, `return`, `void`, `interfacenew`, `privatesuper`;
+  `public void class()`; `private float null;`.
+- Single letters: `A`, `B`, `D`, `L`, `S`; some are whole subsystems (a single-letter class implementing `LabelAPI`).
+- Inner classes: `Stable$Named` (`CampaignEngine$TransitionState`) is stable; `$1`, `$2` and obfuscated inner names
+  (`Ship$Oo`) are not.
+
+Quick test: is the name an English word or phrase describing its purpose (`CampaignState`, `getCore`,
+`screenPanel`, `cargoSpacePerUnit`)? Then it is readable and may be used by name, as an inferred target (see
+below). Anything else is unstable.
+
+Two grades of readable names, and the brief must say which one a target is:
+
+- **Stable**: anything in the `com.fs.starfarer.api` package, and members an obfuscated class has because an API
+  interface requires them. The game's developer keeps the API compatible on purpose.
+- **Inferred**: every other readable name (`DoNotObfuscate` classes, readable engine classes like `CampaignState`,
+  readable members such as `getCore` or `screenPanel`, and any match by shape). They have survived many versions
+  in practice, but nothing guarantees them; they are the first thing to re-check after a game update.
+
+**A stable name does not mean a stable declaration.** This is the trap:
+
+```java
+private interfacenew screenPanel;   // field name stable; its type is obfuscated
+public L getCore() { ... }          // method name stable; return type obfuscated
+```
+
+Java source calling `state.getCore()` compiles without naming `L`, but bytecode resolves members by name **plus the
+full descriptor**, return and parameter types included. A jar compiled today embeds the obfuscated type and breaks
+on the next build. So any member whose declaration contains an obfuscated type is reached by name through
+reflection or PatchLib matchers, never by a direct compiled call. Obfuscated *parameter* types are worse: you cannot
+even write the call. Loose Janino scripts re-resolve on each launch and tolerate this, while precompiled jars do
+not. Do not design around the loose-script exception.
+
+Decompiled obfuscated bodies are still legible logic: read them to learn what a method does, which API interfaces
+the class implements, which members have stable names, and which member has a unique stable shape ("the only
+no-arg method returning a `List`"). Copy logic, never names.
+
+**Gray area.** Reading the obfuscated jar is tolerated by the game's developer in practice and widely done, but it
+is not covered by the API's guarantees and may sit outside the game's licence. Say so in one sentence the first
+time you decompile the game for a user; after that it is their call and needs no repeating.
+
+## 2. Targeting members safely
+
+Decide in this order, and tell the user whether the target is stable or inferred (§1):
+
+1. The member is in `com.fs.starfarer.api` (interfaces or `api/impl`) → reference it directly.
+2. The class name is readable (`CampaignState`, `Faction`, `CargoItemStack`) → importing, `instanceof` and casts
+   are safe. Then, per member: name and every declaration type stable → call directly; name stable but an
+   obfuscated type in its declaration, or member private → reflection by name (`context.getMethod("getCore")`,
+   `@MethodMatch(methodName = "getCore")`); name obfuscated → target by shape.
+3. The class name is obfuscated → never reference it. Select it by what it implements, `@ClassMatch(subtype =
+   SomeAPI.class)`, whenever it implements any API interface; that is cheap and stable. Only when it implements
+   none, select it by shape: its package plus a readable member it declares (`@ClassMatch(packageName = "...",
+   methodMatches = { @MethodMatch(methodName = "getAdminData") })`) or a field of an API type (`fieldMatches = {
+   @FieldMatch(subtype = SomeAPI.class) }`). Shape-only matches are evaluated against every class the game loads
+   (`library-notes.md` §2), so keep them rare and narrow them with `packageName`. Cast instances to an API
+   interface they implement.
+
+Targeting by shape, in order of preference:
+
+1. **Stable name** (`methodName = "applyDamage"`).
+2. **Stable types and arity**: `parameterCount = 5` instead of naming obfuscated parameter types;
+   `returnType = Vector2f.class` plus `parameterCount = 2` for an obfuscated-named method with a stable return type.
+   Confirm in the decompiled class that the shape is unique there; `parameterCount = 2` alone matches many methods.
+3. **Capability probing** at runtime for objects of unknown class (UI children, callback arguments):
+   `context.hasMethod("canReassign", child)`, `context.hasField(FieldQuery.create().subtype(SpriteAPI.class).build(), child)`,
+   then cast to an API interface.
+
+Worked example: player ships take less damage. In the decompiled ship implementation the method looks like
+`public G applyDamage(Vector2f p, E.F dmg, boolean b, float f, Object o)` where `G` and `E.F` are obfuscated types
+(illustrative; the letters shift per build). The name `applyDamage` is stable, the arity is 5, and the obfuscated
+types have API interfaces:
+
+```java
+@Patch(target = @ClassMatch(subtypeName = "com.fs.starfarer.api.combat.ShipAPI"))
+public class PlayerDamageReduction {
+    @Before(target = @MethodMatch(methodName = "applyDamage", parameterCount = 5))  // never the obf types
+    public static void beforeApplyDamage(BeforeContext context) {
+        if (!context.isMostDerivedCall()) return;             // subtype target: guard the super-call double fire
+        ShipAPI ship = context.getInferredSelf();
+        if (ship == null || ship.getOwner() != 0) return; // 0 = player side
+        Object raw = context.getArg(1);
+        if (!(raw instanceof DamageAPI damage)) return;   // cast to the API interface, never the obf type
+        damage.setMultiplier(damage.getMultiplier() * 0.8f);
+    }
+}
+```
+
+No obfuscated symbol appears. In the brief this target is "inferred": the name is stable-looking in an obfuscated
+class, not API-mandated, so it is the first thing to re-check after a game update.
+
+**Never:**
+
+```java
+context.getMethod("O0oO");                          // obfuscated method name: breaks next version
+import com.fs.starfarer.ui.newui.o0Oo;          // importing an obfuscated class
+@MethodMatch(parameterTypeNames = {"com.fs.starfarer.combat.E$F"})  // obfuscated type in a matcher
+x.getClass().getDeclaredFields()[3];            // index-based access: order is not stable
+```
+
+**Fine, and useful:**
+
+```java
+// seen on 0.98a-RC8 (Windows) as com.fs.starfarer.ui.newui.o0Oo#o00000(float); the name will change,
+// the package and the shape (one float parameter, returns void, only method of that shape in the class) should not
+@After(target = @MethodMatch(parameterTypes = { float.class }, returnType = void.class))
+```

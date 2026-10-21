@@ -1,0 +1,180 @@
+---
+name: patchlib
+description: >-
+  Guide for PatchLib 0.6.0, the Starsector library mod for runtime bytecode patching of vanilla and modded code:
+  before/after/except hooks on methods, argument and return replacement, skipping a body, redirecting single
+  calls, constructions and field accesses inside a method. Bundles the API sources, compatibility guidelines,
+  obfuscated-code targeting rules and a Vineflower decompiler. Use it whenever PatchLib, patches, hooks or
+  redirects come up, when a mod depends on patchlib, or when a Starsector change needs something the official
+  API does not expose ("the game hardcodes X", "no listener for Y", "need to act inside that method", "attach to
+  a vanilla screen"). Not needed for ordinary API-level modding. PatchLib postdates training data: never write or
+  explain it from memory.
+---
+
+# PatchLib agent guide (PatchLib 0.6.0)
+
+PatchLib is a Starsector mod and library. While the game starts it loads a Java agent that rewrites classes as the
+JVM loads them, so a mod can run code before or after a method of the game or of another mod, replace arguments and
+return values, skip a method body, or intercept single calls, constructions and field accesses inside a method. A
+patch is an annotated Java or Kotlin class in the mod's jar. Nothing on disk is modified.
+
+## 1. Reading rules, before anything else
+
+A patch changes code that the game and every other mod rely on. Partial knowledge produces patches that look right
+and break things, so the reading is not optional:
+
+1. Read this file to the end.
+2. Before deciding whether something needs a patch, and before planning, writing, reviewing or explaining any
+   patch, read `references/guidelines.md` and `references/library-notes.md` completely. Not the sections that look
+   relevant: all of them, start to finish. Each is about 230 lines; that is what it costs to write a patch that
+   does not break someone's game.
+3. Before opening any game jar, decompiled code or the API source zip, read `references/game-sources.md`
+   completely. Exception: if you already have a verified way to read the game's real classes (another Starsector
+   reference or workflow that gives you the actual API and decompiled sources, not memory), use that and skip this
+   file; the hard rules below still apply in full.
+4. Before targeting anything outside the `com.fs.starfarer.api` package, or reading decompiled engine code, read
+   `references/obfuscated-code.md` completely. This holds even when you bring your own sources; skip it only if
+   your own workflow already covers the same ground (what is stable, the descriptor trap, targeting by shape).
+5. The sources in `api/` are the signatures for PatchLib 0.6.0 (section 2 says what to do when the user's install
+   differs). Every annotation member, context method and query method you use must exist there. The reference
+   files explain behaviour; the sources define what exists.
+
+Reading means opening the file and reading its body, not inferring content from its headings or from this summary.
+If you notice you are writing, reviewing or explaining PatchLib code, or ruling a patch in or out, without having
+read the reference files this list requires, stop and read them first. Activating the skill does not oblige you to
+patch anything, or to talk about patching: if the route decision ends in "no patch needed", build the feature the
+ordinary way and mention the ruled-out patch only if one was on the table: the user asked for a patch, a hook or
+PatchLib, or you floated one. Otherwise the reply says nothing about PatchLib, patching or this skill, not even
+"no patch was needed". A user who says they found no listener has not asked for a patch.
+
+## 2. State the version
+
+In the first reply of a conversation that carries PatchLib content (a patch, a PatchLib explanation, a route
+decision that names one), say before that content that you are working from the **PatchLib 0.6.0** skill, so the
+user can catch a mismatch with their install. A reply that names PatchLib or a patch at all, even to rule one
+out, carries the version line; one that never names it carries none (and under section 1, a reply where no patch
+was on the table does not name it). The line is one clause, the version and whether the install matches, not an
+account of what you read. The agent talking to the user says it; a subagent does not. Check the installed version where you can without searching the
+disk: the `mod_info.json` in the PatchLib mod folder if the user gave you the mods folder, or the API jar the mod
+project references; otherwise ask. If the install is newer or older than 0.6.0, the install wins: say that this
+skill's API copy may be stale, and take signatures from the `PatchLibAPI.jar` of their install (it bundles its
+sources; otherwise decompile it, see `references/game-sources.md`).
+
+## 3. What this skill is, and is not
+
+- It is the PatchLib reference and the rules for using it responsibly.
+- It is **not** a Starsector knowledge base. It ships no game code. Game behaviour, class shapes and method names
+  must come from real sources: the user's game files (the API source zip, decompiled jars, mod sources), or another
+  Starsector reference or workflow you already have that contains the actual sources. If you have such a
+  reference, use it; `references/game-sources.md` is for when you don't. Training-data memory of Starsector
+  internals is not a source: it is often wrong about names, parameters and which class declares what, and a patch
+  needs all three exact.
+
+## 4. Hard rules
+
+1. **Never work from memory.** Every PatchLib claim you make comes from `api/` or the reference files; every claim
+   about the game's code comes from real sources. Before writing a patch, confirm in those sources that the target
+   class exists, that the method is *declared* on it (not just inherited), what its parameters are, and what its
+   body does. Without that confirmation there is no patch: say what you could not confirm and ask for access.
+2. **A patch is never the first choice.** Walk the route ladder in `guidelines.md`. An official API route beats a
+   patch; a data override is sometimes better and sometimes worse than a patch; reflection on live objects is a
+   different tool that sometimes replaces and often complements a patch. The ladder says when. If the answer is
+   "no patch", mention the ruled-out patch only when one was on the table; otherwise just build the feature.
+3. **Brief before code.** Every patch is preceded by a short brief in your own words (what it must cover is in `guidelines.md` §3):
+   what is patched, why this route, what else the change affects, the compatibility cost, how to verify, written
+   as prose for this patch, a few sentences per patch, not one heading per fact. Proceed
+   on your own judgement when the trade-offs are clear; stop and let the user decide when there is a real one.
+4. **Compatibility is part of the deliverable.** Match as narrowly as the goal allows, leave room for other mods'
+   patches on the same site, keep the patch survivable across game updates. Breaking compatibility is allowed only
+   knowingly, as the user's choice, after you explained what breaks and for whom.
+5. **Never make a patch depend on an obfuscated name**: not in a matcher, a cast or an import. Target by stable
+   names, API interfaces and shape. A comment that records the obfuscated name seen on this build, labelled with
+   the build, is welcome; it helps repair the patch after a game update.
+6. **Never use `javap`, `strings` or hex dumps** on any jar. Use the bundled Vineflower (`references/game-sources.md`).
+7. **Never search the user's disk** for a Starsector install. Ask for the path.
+8. **An exception inside a patch handler crashes the game.** Handler code is defensive: null checks, capability checks,
+   try/catch around anything that can fail, log instead of throw.
+
+## 5. Workflow
+
+1. **Understand the feature.** Most requests are "make X work", not "write a patch". Work out which behaviour has to
+   change and where the game decides it.
+2. **Find it in real sources.** The readable API implementation first (much of the game's content logic is plain
+   Java there), then the decompiled obfuscated jar, then the other mod's jar or sources. Use the Starsector
+   reference you already have if you have one; otherwise `references/game-sources.md` gets you the files. Read the
+   method body you intend to patch and its callers.
+3. **Choose the route** (`guidelines.md` §1). If no patch is needed, build it the normal way; mention the ruled-out
+   patch only if one was on the table (the user asked for one, or you suggested one).
+4. **Write the brief** (`guidelines.md` §3). Pause for the user's decision when it contains a real trade-off.
+5. **Implement** following `library-notes.md`, verifying every API member against `api/`.
+6. **Tell the user how to verify.** You cannot run the game; they can. Name the log lines to look for, the
+   TogglePatch console command for before/after comparison (needs the Console Commands mod), and where in the game
+   the change should show.
+7. **Report.** What was patched, what else it can affect, what to watch for after game or mod updates.
+
+## 6. Layout
+
+| Path | Contents |
+|---|---|
+| `SKILL.md` | This file: rules, workflow, quick reference. |
+| `references/guidelines.md` | Route ladder (API vs data override vs patch vs reflection), what the brief must cover, compatibility rules, how to inform the user, review checklist. |
+| `references/library-notes.md` | How PatchLib behaves beyond the javadoc: discovery, matching rules, hook and redirect semantics, reflection, per-instance data, class scanning, enabling/disabling, attach and logging, Kotlin, limits. |
+| `references/game-sources.md` | Where the game's files are, decompiling with Vineflower, Windows path pitfalls, lookup recipes. Skippable when you already have the real sources another way. |
+| `references/obfuscated-code.md` | What is stable and what is not in the game's code, the descriptor trap, targeting obfuscated classes and members by shape. |
+| `api/patchlib/api/**.java` | PatchLib 0.6.0 public API sources, verbatim. The same files ship inside `PatchLib/jars/PatchLibAPI.jar`. |
+| `scripts/vineflower-1.11.2.jar` | Decompiler. Works on the game's jars, mod jars and PatchLib's own jars. |
+| `scripts/decompile.py` | Wrapper around Vineflower: decompiles a jar, or part of one, into a folder of `.java` files with Windows-safe names for ordinary grepping; `impls` lists the implementors of a type. |
+
+API path mapping: package `patchlib.api.context.AfterContext` is `api/patchlib/api/context/AfterContext.java`.
+
+| Need | Look in `api/patchlib/api/` |
+|---|---|
+| Patch annotations `@Patch`, `@Before`, `@After`, `@Except`, `@RedirectMethodCall`, `@RedirectConstructorCall`, `@RedirectFieldRead`, `@RedirectFieldWrite` | `patch/` |
+| Matchers `@ClassMatch`, `@MethodMatch`, `@FieldMatch`, `MethodType`, `StaticType` | `match/` |
+| Handler contexts `Context` → `HookContext` → `BeforeContext` / `AfterContext` / `ExceptContext`; `MethodCallContext`, `ConstructorCallContext`, `FieldReadContext`, `FieldWriteContext` | `context/` |
+| Runtime queries `MethodQuery`, `FieldQuery`, `ClassQuery`, `AnnotationQuery` (`.build()` gives a `*QuerySpec`) | `query/`, `spec/` |
+| `Ref`, `ArgRef`, `FieldRef`, `MethodRef`; `PatchData` | `ref/`, `store/` |
+| `PatchLib.scan`, `PatchLib.enablePatch` / `disablePatch` / `togglePatch` / `isPatchEnabled`; `ClassData` | `PatchLib.java`, `data/` |
+| Compile-time handler validation | `processor/PatchLibProcessor.java` |
+
+## 7. Quick reference
+
+```java
+import patchlib.api.patch.Patch;
+import patchlib.api.patch.After;
+import patchlib.api.match.ClassMatch;
+import patchlib.api.match.MethodMatch;
+import patchlib.api.context.AfterContext;
+
+@Patch(target = @ClassMatch(subtype = CampaignClockAPI.class))   // which classes
+public class CycleBump {
+    @After(target = @MethodMatch(methodName = "getCycle"))        // which method, when
+    public static void afterGetCycle(AfterContext context) {          // static, exactly one param, exact context type
+        context.setReturnValue((int) context.getReturnValue() + 1000);
+    }
+}
+```
+
+| Annotation | Fires | Context type |
+|---|---|---|
+| `@Before` | method entry; can rewrite args or skip the body | `BeforeContext` |
+| `@After` | method exit; can read and replace the return value | `AfterContext` |
+| `@Except` | method throws; can replace or suppress the exception | `ExceptContext` |
+| `@RedirectMethodCall` | one call inside the host method | `MethodCallContext` |
+| `@RedirectConstructorCall` | one `new` inside the host method | `ConstructorCallContext` |
+| `@RedirectFieldRead` | one field read inside the host method | `FieldReadContext` |
+| `@RedirectFieldWrite` | one field write inside the host method | `FieldWriteContext` |
+
+Everything else, including the rules that make these safe to use, is in the reference files. Read them.
+
+## 8. Subagents
+
+Subagents do not inherit this file. When delegating PatchLib work, pass the absolute path of this skill folder and
+tell the subagent to read `SKILL.md`, and in full every reference file its reading rules require, before acting, and to obey the hard rules,
+the no-`javap` rule and the Vineflower instructions. Don't delegate what is a few file reads away.
+
+## 9. For the human
+
+The human-oriented documentation is the PatchLib wiki, https://github.com/Lukas22041/PatchLib/wiki, with a guided path
+from dependency setup to a first patch and a page per feature. Point users there to learn; use this skill to work.
+The library itself: https://github.com/Lukas22041/PatchLib (releases, changelog, full source).
