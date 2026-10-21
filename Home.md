@@ -36,5 +36,7 @@ A "skill" is just a zip that contains documentation and instructions for LLMs, y
 
 It contains both guidance on how to use the library, but also many steps describing how to keep things compatible.
 If you make heavy use of LLMs, you should use something like it to prevent your mod from becoming a compatibility nightmare for other mods.
+Even with it though, you should apply common sense and verify that the patches make sense.
 
 [PatchLib Skill Download](https://raw.githubusercontent.com/wiki/Lukas22041/PatchLib/patchlib.skill)
+
