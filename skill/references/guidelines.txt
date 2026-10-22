@@ -158,8 +158,6 @@ There are three kinds of compatibility. All are best-effort, and each goes into 
   com.fs.starfarer.ui.newui.o0Oo, method o00000(float)` is useful, as long as it says which build it was seen on
   and that the name will change. After a game update, that note tells whoever repairs the patch which package to
   look in and what shape to look for.
-- Capability-check before calling a reflected member (`hasMethod`, `hasField`), and fail soft: log and return,
-  never throw out of a handler.
 - Cast reflected results to API interfaces, never to obfuscated types.
 - In the brief, separate "stable" from "inferred" targets as `obfuscated-code.md` §1 defines them (API package and
   API-mandated members are stable; every other readable name and every shape match is inferred). Inferred targets
@@ -219,9 +217,8 @@ When asked to review or debug patches, check in this order and separate confirme
 5. After hooks replacing unconditionally; before hooks skipping without need; redirects that never call down or
    never set a result.
 6. `subtype` target without `isMostDerivedCall()` where the logic must run once.
-7. Handler code that can throw; reflective calls without capability checks.
-8. Real work in a per-frame handler.
-9. Discovery vs installation: a patch discovered but never installed targets a non-declared method, an ignored
+7. Real work in a per-frame handler.
+8. Discovery vs installation: a patch discovered but never installed targets a non-declared method, an ignored
    package, or a class that never loaded (`library-notes.md` §8).
 
 ## 8. Route examples

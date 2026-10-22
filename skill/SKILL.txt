@@ -1,7 +1,7 @@
 ---
 name: patchlib
 description: >-
-  Guide for PatchLib 0.6.0, the Starsector library mod for runtime bytecode patching of vanilla and modded code:
+  Guide for PatchLib 1.0.0, the Starsector library mod for runtime bytecode patching of vanilla and modded code:
   before/after/except hooks on methods, argument and return replacement, skipping a body, redirecting single
   calls, constructions and field accesses inside a method. Bundles the API sources, compatibility guidelines,
   obfuscated-code targeting rules and a Vineflower decompiler. Use it whenever PatchLib, patches, hooks or
@@ -11,7 +11,7 @@ description: >-
   explain it from memory.
 ---
 
-# PatchLib agent guide (PatchLib 0.6.0)
+# PatchLib agent guide (PatchLib 1.0.0)
 
 PatchLib is a Starsector mod and library. While the game starts it loads a Java agent that rewrites classes as the
 JVM loads them, so a mod can run code before or after a method of the game or of another mod, replace arguments and
@@ -35,7 +35,7 @@ and break things, so the reading is not optional:
 4. Before targeting anything outside the `com.fs.starfarer.api` package, or reading decompiled engine code, read
    `references/obfuscated-code.md` completely. This holds even when you bring your own sources; skip it only if
    your own workflow already covers the same ground (what is stable, the descriptor trap, targeting by shape).
-5. The sources in `api/` are the signatures for PatchLib 0.6.0 (section 2 says what to do when the user's install
+5. The sources in `api/` are the signatures for PatchLib 1.0.0 (section 2 says what to do when the user's install
    differs). Every annotation member, context method and query method you use must exist there. The reference
    files explain behaviour; the sources define what exists.
 
@@ -50,13 +50,13 @@ PatchLib, or you floated one. Otherwise the reply says nothing about PatchLib, p
 ## 2. State the version
 
 In the first reply of a conversation that carries PatchLib content (a patch, a PatchLib explanation, a route
-decision that names one), say before that content that you are working from the **PatchLib 0.6.0** skill, so the
+decision that names one), say before that content that you are working from the **PatchLib 1.0.0** skill, so the
 user can catch a mismatch with their install. A reply that names PatchLib or a patch at all, even to rule one
 out, carries the version line; one that never names it carries none (and under section 1, a reply where no patch
 was on the table does not name it). The line is one clause, the version and whether the install matches, not an
 account of what you read. The agent talking to the user says it; a subagent does not. Check the installed version where you can without searching the
 disk: the `mod_info.json` in the PatchLib mod folder if the user gave you the mods folder, or the API jar the mod
-project references; otherwise ask. If the install is newer or older than 0.6.0, the install wins: say that this
+project references; otherwise ask. If the install is newer or older than 1.0.0, the install wins: say that this
 skill's API copy may be stale, and take signatures from the `PatchLibAPI.jar` of their install (it bundles its
 sources; otherwise decompile it, see `references/game-sources.md`).
 
@@ -92,8 +92,6 @@ sources; otherwise decompile it, see `references/game-sources.md`).
    the build, is welcome; it helps repair the patch after a game update.
 6. **Never use `javap`, `strings` or hex dumps** on any jar. Use the bundled Vineflower (`references/game-sources.md`).
 7. **Never search the user's disk** for a Starsector install. Ask for the path.
-8. **An exception inside a patch handler crashes the game.** Handler code is defensive: null checks, capability checks,
-   try/catch around anything that can fail, log instead of throw.
 
 ## 5. Workflow
 
@@ -121,7 +119,7 @@ sources; otherwise decompile it, see `references/game-sources.md`).
 | `references/library-notes.md` | How PatchLib behaves beyond the javadoc: discovery, matching rules, hook and redirect semantics, reflection, per-instance data, class scanning, enabling/disabling, attach and logging, Kotlin, limits. |
 | `references/game-sources.md` | Where the game's files are, decompiling with Vineflower, Windows path pitfalls, lookup recipes. Skippable when you already have the real sources another way. |
 | `references/obfuscated-code.md` | What is stable and what is not in the game's code, the descriptor trap, targeting obfuscated classes and members by shape. |
-| `api/patchlib/api/**.java` | PatchLib 0.6.0 public API sources, verbatim. The same files ship inside `PatchLib/jars/PatchLibAPI.jar`. |
+| `api/patchlib/api/**.java` | PatchLib 1.0.0 public API sources, verbatim. The same files ship inside `PatchLib/jars/PatchLibAPI.jar`. |
 | `scripts/vineflower-1.11.2.jar` | Decompiler. Works on the game's jars, mod jars and PatchLib's own jars. |
 | `scripts/decompile.py` | Wrapper around Vineflower: decompiles a jar, or part of one, into a folder of `.java` files with Windows-safe names for ordinary grepping; `impls` lists the implementors of a type. |
 

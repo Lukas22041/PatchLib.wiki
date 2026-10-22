@@ -1,8 +1,8 @@
-# PatchLib 0.6.0: behaviour the sources do not state
+# PatchLib 1.0.0: behaviour the sources do not state
 
-Signatures live in `api/patchlib/api/` (verbatim 0.6.0 sources). This file covers what the javadoc leaves out:
+Signatures live in `api/patchlib/api/` (verbatim 1.0.0 sources). This file covers what the javadoc leaves out:
 discovery, matching rules, hook and redirect semantics, reflection, shared data, scanning, enabling and disabling,
-attach, logging, Kotlin, limits. Read all of it before any patch work. If the user's PatchLib is not 0.6.0 and
+attach, logging, Kotlin, limits. Read all of it before any patch work. If the user's PatchLib is not 1.0.0 and
 their sources disagree with this file, their sources win and this file is stale: say so.
 
 ## 0. Dependency setup
@@ -95,7 +95,8 @@ public class CycleBump {
   when the runtime class is the host class; true for a same-named **overload** that is not overridden, so narrow the
   match with `parameterCount` or `parameterTypes`.
 - **Handler exceptions propagate into the patched method** (logged "Ran in to some issue while executing ..." and
-  rethrown). In the game that usually means a crash to desktop. Wrap risky handler code.
+  rethrown). This is intended: a broken patch should fail visibly, naming itself, rather than switch itself off
+  unnoticed. Use try/catch in a handler where you would in any other Java code, not as a guard for the patch.
 
 ## 4. Redirect semantics
 
@@ -252,6 +253,5 @@ Context type and single-parameter rules are unchanged.
 6. Redirects report an outcome (`setResult` / `write()`), and call down unless suppression is the point.
 7. `subtype` target with one-shot logic → `isMostDerivedCall()`; overloads → narrowed.
 8. After hooks replace conditionally; before hooks don't skip without need.
-9. Handler cannot throw; reflective members are capability-checked.
-10. Every annotation member and context method verified against `api/patchlib/api/`.
-11. Brief given, verification instructions given, reach and compatibility stated.
+9. Every annotation member and context method verified against `api/patchlib/api/`.
+10. Brief given, verification instructions given, reach and compatibility stated.
