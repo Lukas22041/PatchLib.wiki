@@ -183,8 +183,9 @@ for (ClassData d : hits) { Class<?> c = d.type(); ModSpecAPI src = d.sourceMod()
 - `PatchLib.isPatchEnabled(MyPatch.class)`, `enablePatch`, `disablePatch`, `togglePatch`. Patches are enabled by
   default. A disabled patch stays installed; its dispatcher just skips it, so the small per-call cost remains.
   Whole patch classes only, not individual handlers.
-- Console command `TogglePatch <fully.qualified.PatchClass>` (needs the Console Commands mod) with autocomplete
-  over loaded patches. Session-only; relaunching re-enables everything.
+- Console command `TogglePatch <fully.qualified.PatchClass> [more classes...]` (needs the Console Commands mod)
+  with autocomplete over loaded patches. Takes any number of space-separated patch classes and flips each; an
+  unknown name aborts the whole command without toggling anything. Session-only; relaunching re-enables everything.
 - Uses: a config toggle for an optional or compatibility-sensitive patch (call `disablePatch` from the mod plugin
   after reading the setting), and in-session A/B comparison while the user tests.
 

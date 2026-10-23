@@ -16,7 +16,7 @@ Using it toggles your patch on/off. It is used like this:
 TogglePatch com.mymod.myPatch
 ```
 
-It requires the class name plus the package path. 
+It requires the class name plus the package path. You can toggle several patches at once by separating them with spaces. 
 The console will show an autocomplete suggestion for your patch if it loaded without issue. Do also note that this only disables the patch for that session, when you relaunch the game it will be enabled again.
 
 
