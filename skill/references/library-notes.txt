@@ -1,8 +1,8 @@
-# PatchLib 1.0.0: behaviour the sources do not state
+# PatchLib 1.1.1: behaviour the sources do not state
 
-Signatures live in `api/patchlib/api/` (verbatim 1.0.0 sources). This file covers what the javadoc leaves out:
+Signatures live in `api/patchlib/api/` (verbatim 1.1.1 sources). This file covers what the javadoc leaves out:
 discovery, matching rules, hook and redirect semantics, reflection, shared data, scanning, enabling and disabling,
-attach, logging, Kotlin, limits. Read all of it before any patch work. If the user's PatchLib is not 1.0.0 and
+attach, logging, Kotlin, limits. Read all of it before any patch work. If the user's PatchLib is not 1.1.1 and
 their sources disagree with this file, their sources win and this file is stale: say so.
 
 ## 0. Dependency setup
@@ -113,9 +113,12 @@ down (`call()`, `read()`, `write()`) or short-circuits by not calling down.
 - `call(Object... args)` uses the given arguments instead of the current call args; `setCallArg` only affects the
   no-arg `call()`.
 - `@RedirectConstructorCall.setResult` must be an instance of the constructed type or a subtype.
-- Redirects cannot patch hosts compiled below the Java 11 classfile format: Janino loose scripts and old Java 7
-  jars are skipped with a log error. Hooks still work on those (slower path; Janino classes are matched by exact
-  name or live `subtype` check).
+- Since 1.1.1, hooks and redirects work on hosts of every classfile version, including Janino loose scripts and
+  old Java 7 jars. (Before 1.1.1, redirects skipped hosts below the Java 11 format with a log error; if the user's
+  install is older, that limit still applies.)
+- Janino loose-script hosts are matched by exact name (`type`/`typeName`) or by a live `subtype` check. A script
+  class whose superclass is *also* a loose script cannot be resolved for `subtype` and is skipped with the warning
+  "Skipping subtype matching for janino loaded class ..."; target such a class by its exact name instead.
 
 ## 5. Reflection and per-instance data inside a patch
 
@@ -123,13 +126,22 @@ Starsector blocks `java.lang.reflect` for mod code at class-load time. The conte
 blocked, so inside a patch prefer them over a mod-side reflection utility.
 
 ```java
-Ref<Float> hp = context.getField("hitpoints");                                           // by stable name
-Ref<Object> spr = context.getField(FieldQuery.create().subtype(SpriteAPI.class).build());  // by shape; note build()
-MethodRef m = context.getMethod(MethodQuery.create().methodName("canReassign").parameterCount(0).build());
-Object r = m.call();
-Object other = context.getMethod("getList", someOtherInstance).call();                   // on another object
+// Build each query once, at class level: specs are immutable and the lookup cache is keyed on them.
+private static final FieldQuerySpec HITPOINTS = FieldQuery.create().fieldName("hitpoints").build();      // by stable name
+private static final FieldQuerySpec SPRITE = FieldQuery.create().subtype(SpriteAPI.class).build();       // by shape; note build()
+private static final MethodQuerySpec CAN_REASSIGN = MethodQuery.create().methodName("canReassign").parameterCount(0).build();
+private static final MethodQuerySpec GET_LIST = MethodQuery.create().methodName("getList").parameterCount(0).build();
+
+Ref<Float> hp = context.getField(HITPOINTS);
+Ref<Object> spr = context.getField(SPRITE);
+Object r = context.getMethod(CAN_REASSIGN).call();
+Object other = context.getMethod(GET_LIST, someOtherInstance).call();                  // on another object
 ```
 
+- **The `String`-name overloads are deprecated since 1.1.0**: `getField(String)`, `getMethod(String)`,
+  `hasField(String)`, `hasMethod(String)` and their `(String, Object instance)` variants. They still work, but
+  each call builds a fresh query; use the `*QuerySpec` overloads with a `private static final` spec, as above. Do
+  not write new code with the name overloads, and when reviewing, flag them as a cleanup, not a bug.
 - Lookup starts at the **runtime class** of `self` (or of the explicit instance) and walks superclasses only, never
   interfaces. First declared match wins: a name-only lookup on an overloaded name picks an arbitrary overload; add
   `parameterCount` or `parameterTypes`.
@@ -186,6 +198,8 @@ for (ClassData d : hits) { Class<?> c = d.type(); ModSpecAPI src = d.sourceMod()
 - Console command `TogglePatch <fully.qualified.PatchClass> [more classes...]` (needs the Console Commands mod)
   with autocomplete over loaded patches. Takes any number of space-separated patch classes and flips each; an
   unknown name aborts the whole command without toggling anything. Session-only; relaunching re-enables everything.
+- The debug menu (§8, **CTRL + P**) has a checkbox per patch that does the same, session-only, with no other mod
+  needed. PatchLib's own patches are locked there.
 - Uses: a config toggle for an optional or compatibility-sensitive patch (call `disablePatch` from the mod plugin
   after reading the setting), and in-session A/B comparison while the user tests.
 
@@ -207,14 +221,28 @@ for (ClassData d : hits) { Class<?> c = d.type(); ModSpecAPI src = d.sourceMod()
 - Patching happens as each class loads; the game's own jars are preloaded (uninitialised) after install, mod
   classes are not. Very broad patches on mod classes might therefore stutter when those classes first load; that
   is an expectation from the design, not something observed and measured yet.
-- **Log lines** (prefix `[PatchLib]` in `starsector.log`). Read first: `Version X | Java <version> (<vendor>) |
+- **Debug menu** (since 1.1.0): **CTRL + P** on the title screen or in the campaign opens it (pauses the campaign
+  while open; press again to close). This is the easiest way for the user to check that a patch is in, so point
+  them here before the log:
+  - Patch list, one row per patch class with its mod and a **Sites** count; the search matches patch, mod,
+    handler and site names. Expanding a patch shows its handlers, each with its own site count (hover for the
+    annotation type and `order`); expanding a handler lists every site it is installed in (hover for class,
+    method and descriptor). A patch listed with 0 sites was discovered but not installed (yet): see the
+    discovered-but-not-installed causes below, and remember installation waits for the target class to load.
+    A patch missing from the list was not discovered: see the "Not discovered" checklist.
+  - A checkbox per patch to disable or re-enable it for the session (§7), for before/after comparison.
+  - The PatchLib log and the game log, in-game, so the user does not have to dig through `starsector.log`.
+  - A profiler that records a Java Flight Recorder `.jfr` file (open it in JDK Mission Control or VisualVM), for
+    performance problems in any mod, not only patches.
+- **Log lines** (prefix `[PatchLib]` in `starsector.log`, also shown in the debug menu). Read first: `Version X | Java <version> (<vendor>) |
   <OS> | Attach: <self-attach|diagnostic command|-javaagent|failed>`. Then "Discovered patch <handler> in <class>
   (<Mod>)" at discovery, and "Installed a hook patch site at <class> on method <m>" / "Installed a redirect patch
   site ..." when the target class loads, which can be late (first time a screen opens, first combat). A patch that
   is discovered but never installed targets a non-declared method, an ignored package, or a class that never loads.
 - PatchLib appends a note under any logged stack trace that passes through patched classes: "[PatchLib] Some classes
-  in the stack trace above were patched by mods." followed by each such class and the patches installed on it.
-  When the user reports a crash, ask for that block: it says whether a patch was involved, and whose.
+  in the stack trace above were patched by mods.", a note that those patches are usually unrelated, then each
+  such class and the patches installed on it. When the user reports a crash, ask for that block: it says whether a
+  patch *could* be involved, and whose. Being listed is not evidence of fault; read the trace itself first.
 - **Not discovered** checklist: handler not static or not public; wrong or missing context parameter; matcher
   misconfigured; Kotlin without `@JvmStatic`; mod not recompiled; PatchLib not enabled.
 

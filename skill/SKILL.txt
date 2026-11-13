@@ -1,7 +1,7 @@
 ---
 name: patchlib
 description: >-
-  Guide for PatchLib 1.0.0, the Starsector library mod for runtime bytecode patching of vanilla and modded code:
+  Guide for PatchLib 1.1.1, the Starsector library mod for runtime bytecode patching of vanilla and modded code:
   before/after/except hooks on methods, argument and return replacement, skipping a body, redirecting single
   calls, constructions and field accesses inside a method. Bundles the API sources, compatibility guidelines,
   obfuscated-code targeting rules and a Vineflower decompiler. Use it whenever PatchLib, patches, hooks or
@@ -11,7 +11,7 @@ description: >-
   explain it from memory.
 ---
 
-# PatchLib agent guide (PatchLib 1.0.0)
+# PatchLib agent guide (PatchLib 1.1.1)
 
 PatchLib is a Starsector mod and library. While the game starts it loads a Java agent that rewrites classes as the
 JVM loads them, so a mod can run code before or after a method of the game or of another mod, replace arguments and
@@ -26,7 +26,7 @@ and break things, so the reading is not optional:
 1. Read this file to the end.
 2. Before deciding whether something needs a patch, and before planning, writing, reviewing or explaining any
    patch, read `references/guidelines.md` and `references/library-notes.md` completely. Not the sections that look
-   relevant: all of them, start to finish. Each is about 230 lines; that is what it costs to write a patch that
+   relevant: all of them, start to finish. They are about 240 and 290 lines; that is what it costs to write a patch that
    does not break someone's game.
 3. Before opening any game jar, decompiled code or the API source zip, read `references/game-sources.md`
    completely. Exception: if you already have a verified way to read the game's real classes (another Starsector
@@ -35,7 +35,7 @@ and break things, so the reading is not optional:
 4. Before targeting anything outside the `com.fs.starfarer.api` package, or reading decompiled engine code, read
    `references/obfuscated-code.md` completely. This holds even when you bring your own sources; skip it only if
    your own workflow already covers the same ground (what is stable, the descriptor trap, targeting by shape).
-5. The sources in `api/` are the signatures for PatchLib 1.0.0 (section 2 says what to do when the user's install
+5. The sources in `api/` are the signatures for PatchLib 1.1.1 (section 2 says what to do when the user's install
    differs). Every annotation member, context method and query method you use must exist there. The reference
    files explain behaviour; the sources define what exists.
 
@@ -50,15 +50,17 @@ PatchLib, or you floated one. Otherwise the reply says nothing about PatchLib, p
 ## 2. State the version
 
 In the first reply of a conversation that carries PatchLib content (a patch, a PatchLib explanation, a route
-decision that names one), say before that content that you are working from the **PatchLib 1.0.0** skill, so the
+decision that names one), say before that content that you are working from the **PatchLib 1.1.1** skill, so the
 user can catch a mismatch with their install. A reply that names PatchLib or a patch at all, even to rule one
 out, carries the version line; one that never names it carries none (and under section 1, a reply where no patch
 was on the table does not name it). The line is one clause, the version and whether the install matches, not an
 account of what you read. The agent talking to the user says it; a subagent does not. Check the installed version where you can without searching the
 disk: the `mod_info.json` in the PatchLib mod folder if the user gave you the mods folder, or the API jar the mod
-project references; otherwise ask. If the install is newer or older than 1.0.0, the install wins: say that this
+project references; otherwise ask. If the install is newer or older than 1.1.1, the install wins: say that this
 skill's API copy may be stale, and take signatures from the `PatchLibAPI.jar` of their install (it bundles its
-sources; otherwise decompile it, see `references/game-sources.md`).
+sources; otherwise decompile it, see `references/game-sources.md`). For an older install, two 1.1.x features
+are missing: the CTRL + P debug menu (1.1.0) and redirects on hosts below the Java 11 classfile format, such as
+Janino loose scripts (1.1.1).
 
 ## 3. What this skill is, and is not
 
@@ -105,9 +107,11 @@ sources; otherwise decompile it, see `references/game-sources.md`).
    patch only if one was on the table (the user asked for one, or you suggested one).
 4. **Write the brief** (`guidelines.md` §3). Pause for the user's decision when it contains a real trade-off.
 5. **Implement** following `library-notes.md`, verifying every API member against `api/`.
-6. **Tell the user how to verify.** You cannot run the game; they can. Name the log lines to look for, the
-   TogglePatch console command for before/after comparison (needs the Console Commands mod), and where in the game
-   the change should show.
+6. **Tell the user how to verify.** You cannot run the game; they can. Point them first to PatchLib's debug menu
+   (**CTRL + P** on the title screen or in the campaign): the patch should be listed with a non-zero site count once
+   the target class has loaded, and its checkbox turns it off for a before/after comparison. Then say where in the
+   game the change should show. The `[PatchLib]` log lines (`library-notes.md` §8) and the TogglePatch console
+   command are the fallback when the menu is not enough.
 7. **Report.** What was patched, what else it can affect, what to watch for after game or mod updates.
 
 ## 6. Layout
@@ -116,10 +120,10 @@ sources; otherwise decompile it, see `references/game-sources.md`).
 |---|---|
 | `SKILL.md` | This file: rules, workflow, quick reference. |
 | `references/guidelines.md` | Route ladder (API vs data override vs patch vs reflection), what the brief must cover, compatibility rules, how to inform the user, review checklist. |
-| `references/library-notes.md` | How PatchLib behaves beyond the javadoc: discovery, matching rules, hook and redirect semantics, reflection, per-instance data, class scanning, enabling/disabling, attach and logging, Kotlin, limits. |
+| `references/library-notes.md` | How PatchLib behaves beyond the javadoc: discovery, matching rules, hook and redirect semantics, reflection, per-instance data, class scanning, enabling/disabling, the debug menu, attach and logging, Kotlin, limits. |
 | `references/game-sources.md` | Where the game's files are, decompiling with Vineflower, Windows path pitfalls, lookup recipes. Skippable when you already have the real sources another way. |
 | `references/obfuscated-code.md` | What is stable and what is not in the game's code, the descriptor trap, targeting obfuscated classes and members by shape. |
-| `api/patchlib/api/**.java` | PatchLib 1.0.0 public API sources, verbatim. The same files ship inside `PatchLib/jars/PatchLibAPI.jar`. |
+| `api/patchlib/api/**.java` | PatchLib 1.1.1 public API sources, verbatim. The same files ship inside `PatchLib/jars/PatchLibAPI.jar`. |
 | `scripts/vineflower-1.11.2.jar` | Decompiler. Works on the game's jars, mod jars and PatchLib's own jars. |
 | `scripts/decompile.py` | Wrapper around Vineflower: decompiles a jar, or part of one, into a folder of `.java` files with Windows-safe names for ordinary grepping; `impls` lists the implementors of a type. |
 

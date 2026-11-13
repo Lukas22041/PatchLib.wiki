@@ -85,8 +85,9 @@ The brief carries a handful of facts; they are not sections, and most of them ar
 what gets patched (class, method, patch type) and what the handler does there; why that route, when a patch was
 on the table or the user named a patch type; what else the change affects (other callers of the method, every
 class a `subtype` match includes, anything that uses a replaced return value); what it means for other mods and for game updates (what you
-leave intact, which target names are inferred, §4.3); and how they can see it working (where to look, the
-`Discovered patch` / `Installed a ... patch site` log lines, TogglePatch if they have Console Commands). Say the
+leave intact, which target names are inferred, §4.3); and how they can see it working (where to look in the
+game, and the patch's entry and site count in PatchLib's CTRL + P debug menu, whose checkbox also turns it off
+for comparison). Say the
 ones that are interesting for this patch and compress the rest: "additive after hook, nothing replaced, API
 names throughout" covers compatibility and update resilience in one line when that is the whole story, and reach
 that is obvious from the target needs no list of callers. A brief that reads like a checklist was written to
@@ -200,8 +201,10 @@ that they know nothing (they chose it and can read code). Judge from the convers
 - The brief (§3) before code; after implementing, a two-line recap of what the code does and where. When brief
   and code go out in one message, the message is the brief, then the code or file list, then the recap. Closing
   sections ("After game updates", "Files changed") do not repeat facts the brief already gave.
-- Verification is theirs: give them the log lines, the TogglePatch command (needs the Console Commands mod) and
-  where to look.
+- Verification is theirs: point them to the CTRL + P debug menu (is the patch listed, does it have sites, does
+  unticking it undo the change) and to where in the game to look. The log lines and the TogglePatch command
+  (needs the Console Commands mod) are the fallback, for when they are reading a log anyway or the menu does not
+  settle it.
 - After the work: what to watch after a game update (the inferred targets) and after updates of any mod you
   patched.
 
@@ -218,8 +221,11 @@ When asked to review or debug patches, check in this order and separate confirme
    never set a result.
 6. `subtype` target without `isMostDerivedCall()` where the logic must run once.
 7. Real work in a per-frame handler.
-8. Discovery vs installation: a patch discovered but never installed targets a non-declared method, an ignored
-   package, or a class that never loaded (`library-notes.md` §8).
+8. Discovery vs installation: a patch discovered but never installed (in the debug menu: listed, 0 sites) targets
+   a non-declared method, an ignored package, or a class that never loaded (`library-notes.md` §8). When the user
+   can run the game, ask what the debug menu shows for the patch before guessing.
+9. Deprecated `String`-name reflection calls (`getField("x")`, `hasMethod("y")`, ...): a cleanup to
+   `static final` query specs, not a bug (`library-notes.md` §5).
 
 ## 8. Route examples
 

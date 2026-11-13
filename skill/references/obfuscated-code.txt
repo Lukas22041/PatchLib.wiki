@@ -75,8 +75,9 @@ Decide in this order, and tell the user whether the target is stable or inferred
 1. The member is in `com.fs.starfarer.api` (interfaces or `api/impl`) → reference it directly.
 2. The class name is readable (`CampaignState`, `Faction`, `CargoItemStack`) → importing, `instanceof` and casts
    are safe. Then, per member: name and every declaration type stable → call directly; name stable but an
-   obfuscated type in its declaration, or member private → reflection by name (`context.getMethod("getCore")`,
-   `@MethodMatch(methodName = "getCore")`); name obfuscated → target by shape.
+   obfuscated type in its declaration, or member private → reflection by name (`context.getMethod(GET_CORE)` with a
+   `private static final MethodQuerySpec GET_CORE = MethodQuery.create().methodName("getCore").parameterCount(0).build()`,
+   or `@MethodMatch(methodName = "getCore")`); name obfuscated → target by shape.
 3. The class name is obfuscated → never reference it. Select it by what it implements, `@ClassMatch(subtype =
    SomeAPI.class)`, whenever it implements any API interface; that is cheap and stable. Only when it implements
    none, select it by shape: its package plus a readable member it declares (`@ClassMatch(packageName = "...",
@@ -92,7 +93,8 @@ Targeting by shape, in order of preference:
    `returnType = Vector2f.class` plus `parameterCount = 2` for an obfuscated-named method with a stable return type.
    Confirm in the decompiled class that the shape is unique there; `parameterCount = 2` alone matches many methods.
 3. **Capability probing** at runtime for objects of unknown class (UI children, callback arguments):
-   `context.hasMethod("canReassign", child)`, `context.hasField(FieldQuery.create().subtype(SpriteAPI.class).build(), child)`,
+   `context.hasMethod(CAN_REASSIGN, child)`, `context.hasField(SPRITE_FIELD, child)` with constant specs
+   (`MethodQuery.create().methodName("canReassign").build()`, `FieldQuery.create().subtype(SpriteAPI.class).build()`),
    then cast to an API interface.
 
 Worked example: player ships take less damage. In the decompiled ship implementation the method looks like
@@ -121,7 +123,7 @@ class, not API-mandated, so it is the first thing to re-check after a game updat
 **Never:**
 
 ```java
-context.getMethod("O0oO");                          // obfuscated method name: breaks next version
+MethodQuery.create().methodName("O0oO");            // obfuscated method name: breaks next version
 import com.fs.starfarer.ui.newui.o0Oo;          // importing an obfuscated class
 @MethodMatch(parameterTypeNames = {"com.fs.starfarer.combat.E$F"})  // obfuscated type in a matcher
 x.getClass().getDeclaredFields()[3];            // index-based access: order is not stable
