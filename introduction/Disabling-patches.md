@@ -7,6 +7,13 @@ This mostly has some performance implications.
 
 There is currently no support for only disabling specific patch handlers, not whole patches.
 
+## Debug Menu
+
+PatchLib adds a debug menu that can be opened by pressing **CTRL + P** in the title screen and campaign. 
+You can toggle the patches by unchecking the checkmark. This only disables those patches for that session.
+
+![Screenshot](https://raw.githubusercontent.com/wiki/Lukas22041/PatchLib/images/DebugMenu.png)
+
 ## Console Command
 
 PatchLib adds the `TogglePatch` [Console Command](https://fractalsoftworks.com/forum/index.php?topic=4106.0).  

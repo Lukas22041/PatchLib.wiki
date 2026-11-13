@@ -153,19 +153,7 @@ If we now boot the game up, we can see that the hullmod's tooltip has been modif
 
 ## Troubleshooting
 
-You may start the game up and find that your patch did, in fact, not apply. In those cases, you should check your game's log.
-PatchLib prefixes all of its log entries with ``[PatchLib]``, so you can ``CTRL+F`` for the relevant log entries.
-
-There are two different types of log entries:
-
-```
-//A discovery log entry, your patch was discovered and registered by patchlib.
-[PatchLib] Discovered patch afterAddPostDescriptionSection in patchlib.patches.AutomatedHullmodPatch   (! PatchLib !)
-
-//An installation log entry, shows that a patch was installed in a specific place.
-[PatchLib] Installed a hook patch site at com.fs.starfarer.api.impl.hullmods.Automated on method addPostDescriptionSection
-```
-
+You may start the game up and find that your patch did, in fact, not apply. 
 Note that installation only happens once the game has loaded the class. In some cases, it is possible that the installation may only happen once you interact with what you patched, so not seeing the installation entry right away does not mean it won't work.
 
 There are a few things that may lead to your patch not being discovered:
@@ -177,6 +165,30 @@ There are a few things that may lead to your patch not being discovered:
 - You are using the Kotlin programming language and forgot the ``@JvmStatic`` annotation.
 - You haven't compiled your mod.
 - PatchLib is not enabled.
+
+To double-check if and how the library has installed your patches, there are two ways:
+
+### Debug Menu
+
+PatchLib adds a debug menu that can be opened in the title screen or campaign by pressing CTRL + P.
+It gives you access to patchlibs log ingame, but more importantly also shows you a list of patches, which can be expanded
+to display a patches handlers and which sites those are installed in to.
+
+![Screenshot](https://raw.githubusercontent.com/wiki/Lukas22041/PatchLib/images/DebugMenu.png)
+
+### Log
+
+PatchLib prefixes all of its log entries with ``[PatchLib]``, so you can ``CTRL+F`` for the relevant log entries.
+
+There are two different types of log entries:
+
+```
+//A discovery log entry, your patch was discovered and registered by patchlib.
+[PatchLib] Discovered patch afterAddPostDescriptionSection in patchlib.patches.AutomatedHullmodPatch   (! PatchLib !)
+
+//An installation log entry, shows that a patch was installed in a specific place.
+[PatchLib] Installed a hook patch site at com.fs.starfarer.api.impl.hullmods.Automated on method addPostDescriptionSection
+```
 
 ## A more useful example
 
